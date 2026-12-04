@@ -2,7 +2,8 @@
   "name": "rapitrans-workshop-monorepo",
   "private": true,
   "scripts": {
-    "seed": "ts-node --project backend/tsconfig.json prisma/seed.ts"
+    "seed": "ts-node --project backend/tsconfig.json prisma/seed.ts",
+    "sync:fot": "node scripts/import-fot-to-aot.cjs"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.1",

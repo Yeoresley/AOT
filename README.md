@@ -37,6 +37,20 @@ Para validar localmente el sistema con el backend activo y una base de prueba pr
 
 Las herramientas y AFT calculan el desgaste por hora con una base de 192 horas mensuales (2 304 horas anuales): valor × depreciación anual ÷ 2 304. El inventario se controla por almacén; los ajustes de conteo físico aceptan saldo cero. La importación de datos de Versat requiere mapear primero una exportación de ejemplo.
 
+## Sincronización local con FOT-Rapitrans
+
+AOT puede leer la salida local de FOT-Rapitrans sin subir documentos ni exponer el directorio de entrada. FOT genera en cada corrida `AOT/aot_fot_sync.json`, un contrato versionado que conserva el archivo, hoja y fila de origen.
+
+La sincronización es repetible y por defecto sólo simula:
+
+```powershell
+cd X:\ChatGPT\codex\2026-12-04\code-review-guidelines-coordinate-a-private\work\AOT
+$env:DATABASE_URL = 'mysql://root:root@127.0.0.1:3307/aot_clean'
+npm run sync:fot -- --source 'X:\ChatGPT\FOT_Rapi\Salidas'
+```
+
+Para aplicar en una base de staging local, añade `--apply` después de revisar el resultado. El proceso crea o reutiliza clientes, vehículos, órdenes, facturas en revisión e insumos por SKU; no convierte el consumo histórico en stock actual, no registra movimientos de almacén y no inventa una tasa BCC/TCT. Las órdenes importadas quedan en `PENDING_CLOSURE`, y las filas sin código o sin chapa válida se conservan como advertencias de trazabilidad.
+
 El flujo principal permite recibir el vehículo y abrir la OT, avanzar por diagnóstico, presupuesto, autorización, reparación, control de calidad, entrega y cierre; registrar trabajos y recursos; documentar a quién se entrega; emitir documentos en USD y CUP con una tasa BCC o TCT congelada; y registrar cobros parciales o totales por separado. Los números de factura que genera la aplicación son identificadores internos; antes de producción deben ajustarse a la numeración y requisitos fiscales aplicables.
 
 Las únicas tasas de cambio operativas de AOT son:
