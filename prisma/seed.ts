@@ -1,5 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../backend/node_modules/@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import * as dotenv from 'dotenv';
+
+dotenv.config({ path: 'backend/.env' });
 
 const prisma = new PrismaClient();
 
@@ -59,36 +62,66 @@ async function main() {
     update: {},
   });
 
-  const client = await prisma.client.create({
-    data: { name: 'Rapitrans Cliente Base', marginUsdPct: 15, marginCupPct: 12 },
+  const clientName = 'Rapitrans Cliente Base';
+  const client = await prisma.client.findFirst({ where: { name: clientName } }) ??
+    await prisma.client.create({
+      data: { name: clientName, marginUsdPct: 15, marginCupPct: 12 },
+    });
+
+  const establishmentName = 'Taller Central';
+  const establishment = await prisma.establishment.findFirst({ where: { name: establishmentName } }) ??
+    await prisma.establishment.create({
+      data: { name: establishmentName, address: 'Zona Industrial, La Habana' },
+    });
+
+  const workOrderApproval = await prisma.approvalFlow.upsert({
+    where: { flowCode: 'OT_AUTORIZACION' },
+    create: { flowCode: 'OT_AUTORIZACION', flowName: 'Autorización de orden de trabajo', targetEntity: 'WORK_ORDER' },
+    update: { flowName: 'Autorización de orden de trabajo', targetEntity: 'WORK_ORDER', isActive: true },
+  });
+  await prisma.approvalLevel.upsert({
+    where: { approvalFlowId_levelOrder: { approvalFlowId: workOrderApproval.id, levelOrder: 1 } },
+    create: { approvalFlowId: workOrderApproval.id, levelOrder: 1, roleCode: 'ADMIN', required: true },
+    update: { roleCode: 'ADMIN', required: true },
   });
 
-  const establishment = await prisma.establishment.create({
-    data: { name: 'Taller Central', address: 'Zona Industrial, La Habana' },
-  });
+  for (const operation of [
+    { description: 'Cambio de frenos', defaultHours: 2.5 },
+    { description: 'Cambio de aceite', defaultHours: 1 },
+    { description: 'Servicio subcontratado', defaultHours: null },
+  ]) {
+    const existingOperation = await prisma.operationCatalog.findFirst({
+      where: { description: operation.description },
+    });
+    if (!existingOperation) await prisma.operationCatalog.create({ data: operation });
+  }
 
-  await prisma.operationCatalog.create({
-    data: { description: 'Cambio de frenos', defaultHours: 2.5 },
-  });
+  const operator = await prisma.operator.findFirst({ where: { fullName: 'Juan Pérez' } });
+  if (!operator) {
+    await prisma.operator.create({
+      data: { fullName: 'Juan Pérez', salaryUsdPerHour: 3.4, salaryCupPerHour: 850 },
+    });
+  }
 
-  await prisma.operator.create({
-    data: { fullName: 'Juan Pérez', salaryUsdPerHour: 3.4, salaryCupPerHour: 850 },
-  });
+  const machineTool = await prisma.machineTool.findFirst({ where: { description: 'Elevador hidráulico' } });
+  if (!machineTool) {
+    await prisma.machineTool.create({
+      data: {
+        description: 'Elevador hidráulico',
+        valueUsd: 3200,
+        valueCup: 768000,
+        depreciationRate: 0.18,
+        thdUsd: 3200 * 0.18 / (12 * 192),
+        thdCup: 768000 * 0.18 / (12 * 192),
+        isAft: true,
+      },
+    });
+  }
 
-  await prisma.machineTool.create({
-    data: {
-      description: 'Elevador hidráulico',
-      valueUsd: 3200,
-      valueCup: 768000,
-      depreciationRate: 0.18,
-      thdUsd: 3200 * 0.18 / 360 / 8,
-      thdCup: 768000 * 0.18 / 360 / 8,
-      isAft: true,
-    },
-  });
-
-  await prisma.vehicle.create({
-    data: { plate: 'B123456', brand: 'Toyota', model: 'Hilux', year: 2020 },
+  await prisma.vehicle.upsert({
+    where: { plate: 'B123456' },
+    create: { plate: 'B123456', brand: 'Toyota', model: 'Hilux', year: 2020 },
+    update: {},
   });
 
   console.log({ user: user.username, client: client.name, establishment: establishment.name });
