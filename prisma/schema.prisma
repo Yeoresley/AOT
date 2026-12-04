@@ -54,16 +54,17 @@ enum ApprovalDecisionType {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  username     String        @unique
-  fullName     String
-  passwordHash String
-  isActive     Boolean       @default(true)
-  roles        UserRole[]
-  refreshToken RefreshToken?
-  auditLogs    AuditLog[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  username      String        @unique
+  fullName      String
+  passwordHash  String
+  isActive      Boolean       @default(true)
+  roles         UserRole[]
+  refreshToken  RefreshToken?
+  auditLogs     AuditLog[]
+  exportBatches ExportBatch[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model Role {
@@ -584,4 +585,37 @@ model ExternalPortalUser {
   updatedAt    DateTime  @updatedAt
 
   @@index([clientId, isActive])
+}
+
+model ExportBatch {
+  id          String            @id @default(cuid())
+  type        String
+  status      String            @default("GENERATED")
+  format      String
+  filename    String
+  rowCount    Int               @default(0)
+  periodFrom  DateTime?         @db.Date
+  periodTo    DateTime?         @db.Date
+  fileHash    String?
+  notes       String?
+  createdById String?
+  createdBy   User?             @relation(fields: [createdById], references: [id])
+  items       ExportBatchItem[]
+  createdAt   DateTime          @default(now())
+
+  @@index([type, createdAt])
+  @@index([status, createdAt])
+}
+
+model ExportBatchItem {
+  id          String      @id @default(cuid())
+  batchId     String
+  entityType  String
+  entityId    String
+  externalKey String?
+  batch       ExportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([batchId])
 }

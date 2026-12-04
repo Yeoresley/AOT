@@ -13,6 +13,9 @@ import { ApprovalsPage } from '../../features/approvals/ApprovalsPage';
 import { AnalyticsPage } from '../../features/analytics/AnalyticsPage';
 import { ExternalPortalPage } from '../../features/external-portal/ExternalPortalPage';
 import { PortalAdminPage } from '../../features/external-portal/PortalAdminPage';
+import { ExportsPage } from '../../features/exports/ExportsPage';
+import { SecurityPage } from '../../features/security/SecurityPage';
+import { InventoryCatalogPage } from '../../features/masters/InventoryCatalogPage';
 import { useAuth } from '../../shared/auth/AuthContext';
 
 function PrivateRoute({ children }: { children: JSX.Element }) {
@@ -43,6 +46,7 @@ export function AppRouter() {
         <Route index element={<DashboardPage />} />
         <Route path="work-orders" element={<WorkOrdersPage />} />
         <Route path="catalogs" element={<CatalogsPage />} />
+        <Route path="catalogs/inventory" element={<InventoryCatalogPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="purchasing" element={<PurchasingPage />} />
         <Route path="billing" element={<BillingPage />} />
@@ -51,6 +55,8 @@ export function AppRouter() {
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="external-portal" element={<PortalAdminPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="exports" element={<ExportsPage />} />
+        <Route path="security" element={<SecurityPage />} />
       </Route>
     </Routes>
   );

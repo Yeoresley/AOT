@@ -13,6 +13,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { ExternalPortalModule } from './external-portal/external-portal.module';
 import { CatalogsModule } from './catalogs/catalogs.module';
 import { ReportsModule } from './reports/reports.module';
+import { ExportsModule } from './exports/exports.module';
+import { SecurityModule } from './security/security.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { ReportsModule } from './reports/reports.module';
     ExternalPortalModule,
     CatalogsModule,
     ReportsModule,
+    ExportsModule,
+    SecurityModule,
   ],
 })
 export class AppModule {}

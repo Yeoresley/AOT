@@ -9,7 +9,7 @@ async function bootstrap() {
   if (process.env.NODE_ENV === 'production' && !configuredOrigins?.length) throw new Error('FRONTEND_ORIGIN debe configurarse en producción');
   app.use(helmet());
   app.enableCors({
-    origin: configuredOrigins?.length ? configuredOrigins : ['http://localhost:5173'],
+    origin: configuredOrigins?.length ? configuredOrigins : ['http://localhost:5173', 'http://127.0.0.1:5173'],
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
