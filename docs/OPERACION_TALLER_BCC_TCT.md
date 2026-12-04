@@ -46,4 +46,13 @@ Los movimientos deben quedar asociados al `InventoryStock` del artículo y almac
 
 ## Preparación para producción
 
-Antes de producción deben completarse la política de numeración fiscal, impuestos, permisos, respaldos, restauración, integración contable, seguridad de dependencias y aceptación de la Contadora. Las pruebas locales no constituyen certificación legal ni contable.
+Las aprobaciones y el portal externo ya cuentan con API, persistencia, autenticación y pruebas E2E locales. Antes de producción deben completarse la política de numeración fiscal, impuestos, permisos, respaldos, restauración, integración contable y aceptación de la Contadora. Las pruebas locales no constituyen certificación legal ni contable.
+
+La salida queda condicionada a esta evidencia mínima:
+
+1. `npm audit` sin vulnerabilidades en `backend` y `frontend`.
+2. `npm run build`, `npm run typecheck` y `npm run lint` exitosos en backend.
+3. `npm run build` exitoso en frontend.
+4. `npm run test:e2e` exitoso contra una base de prueba restaurable.
+5. Prueba documentada de respaldo y restauración, con aprobación de la Contadora y del responsable fiscal.
+6. Cambio de las credenciales `admin` y de todos los secretos de desarrollo antes de abrir el sistema a red.

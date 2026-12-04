@@ -6,7 +6,7 @@ Este repositorio contiene una base empresarial para el control integral de talle
 - **Frontend:** React + TypeScript + Tailwind CSS + shadcn/ui
 - **Seguridad:** JWT access/refresh + RBAC granular
 - **Reportes:** base lista para PDF/Excel
-- **Evolución preparada para:** inventario, compras, facturación, cuentas por cobrar, aprobaciones, indicadores gerenciales y portal externo.
+- **Módulos operativos:** inventario, compras, facturación, cuentas por cobrar, aprobaciones multinivel, indicadores gerenciales y portal externo de consulta.
 
 La solución está diseñada para evolucionar a módulos futuros sin romper el núcleo de órdenes de trabajo, usando outbox/eventos de dominio y bounded contexts.
 
@@ -33,6 +33,8 @@ npm run seed
 
 El backend genera el cliente Prisma desde `../prisma/schema.prisma`. Para el servidor configura las variables de entorno, ejecuta `npm run prisma:deploy` desde `backend` y compila las aplicaciones; no copies `.env` ni `node_modules`.
 
+Para validar localmente el sistema con el backend activo y una base de prueba preparada, ejecuta `cd backend; npm run test:e2e`. El smoke E2E cubre login interno, dashboard, catálogo de tasas, aprobaciones, creación de usuario del portal y aislamiento por cliente. Antes de cualquier despliegue ejecuta además `npm audit` en `backend` y `frontend`; ambos proyectos deben quedar sin vulnerabilidades.
+
 Las herramientas y AFT calculan el desgaste por hora con una base de 192 horas mensuales (2 304 horas anuales): valor × depreciación anual ÷ 2 304. El inventario se controla por almacén; los ajustes de conteo físico aceptan saldo cero. La importación de datos de Versat requiere mapear primero una exportación de ejemplo.
 
 El flujo principal permite recibir el vehículo y abrir la OT, avanzar por diagnóstico, presupuesto, autorización, reparación, control de calidad, entrega y cierre; registrar trabajos y recursos; documentar a quién se entrega; emitir documentos en USD y CUP con una tasa BCC o TCT congelada; y registrar cobros parciales o totales por separado. Los números de factura que genera la aplicación son identificadores internos; antes de producción deben ajustarse a la numeración y requisitos fiscales aplicables.
@@ -43,3 +45,5 @@ Las únicas tasas de cambio operativas de AOT son:
 - `TCT`: tasa de trabajo interno definida y aprobada por la organización.
 
 Cada tasa se registra por fecha, fuente, responsable y observación. La tasa aplicada a una factura se guarda como una instantánea y no cambia si posteriormente se actualiza el catálogo de tasas. AOT no calcula ni introduce automáticamente una tercera tasa.
+
+Las aprobaciones se configuran por flujo y niveles, y cada decisión conserva usuario, nivel, fecha, decisión y observación. El portal externo usa credenciales separadas y sólo permite consultar órdenes pertenecientes al cliente del usuario autenticado; no expone costos internos, inventario ni observaciones privadas.

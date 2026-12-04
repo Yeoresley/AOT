@@ -41,6 +41,18 @@ enum InventoryMovementType {
   ADJUSTMENT
 }
 
+enum ApprovalRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}
+
+enum ApprovalDecisionType {
+  APPROVED
+  REJECTED
+}
+
 model User {
   id           String        @id @default(cuid())
   username     String        @unique
@@ -508,13 +520,14 @@ model ReceivablePayment {
 }
 
 model ApprovalFlow {
-  id           String          @id @default(cuid())
-  flowCode     String          @unique
+  id           String            @id @default(cuid())
+  flowCode     String            @unique
   flowName     String
   targetEntity String
-  isActive     Boolean         @default(true)
-  createdAt    DateTime        @default(now())
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
   levels       ApprovalLevel[]
+  requests     ApprovalRequest[]
 }
 
 model ApprovalLevel {
@@ -528,6 +541,38 @@ model ApprovalLevel {
   @@unique([approvalFlowId, levelOrder])
 }
 
+model ApprovalRequest {
+  id             String                @id @default(cuid())
+  approvalFlowId String
+  targetEntity   String
+  targetId       String
+  requestedBy    String
+  status         ApprovalRequestStatus @default(PENDING)
+  currentLevel   Int                   @default(1)
+  requestNote    String?
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  approvalFlow   ApprovalFlow          @relation(fields: [approvalFlowId], references: [id])
+  decisions      ApprovalDecision[]
+
+  @@index([targetEntity, targetId, status])
+  @@index([status, createdAt])
+}
+
+model ApprovalDecision {
+  id                String               @id @default(cuid())
+  approvalRequestId String
+  levelOrder        Int
+  decision          ApprovalDecisionType
+  decidedBy         String
+  notes             String?
+  decidedAt         DateTime             @default(now())
+  approvalRequest   ApprovalRequest      @relation(fields: [approvalRequestId], references: [id])
+
+  @@unique([approvalRequestId, levelOrder])
+}
+
 model ExternalPortalUser {
   id           String    @id @default(cuid())
   clientId     String
@@ -536,4 +581,7 @@ model ExternalPortalUser {
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([clientId, isActive])
 }

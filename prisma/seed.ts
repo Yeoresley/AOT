@@ -74,6 +74,17 @@ async function main() {
       data: { name: establishmentName, address: 'Zona Industrial, La Habana' },
     });
 
+  const workOrderApproval = await prisma.approvalFlow.upsert({
+    where: { flowCode: 'OT_AUTORIZACION' },
+    create: { flowCode: 'OT_AUTORIZACION', flowName: 'Autorización de orden de trabajo', targetEntity: 'WORK_ORDER' },
+    update: { flowName: 'Autorización de orden de trabajo', targetEntity: 'WORK_ORDER', isActive: true },
+  });
+  await prisma.approvalLevel.upsert({
+    where: { approvalFlowId_levelOrder: { approvalFlowId: workOrderApproval.id, levelOrder: 1 } },
+    create: { approvalFlowId: workOrderApproval.id, levelOrder: 1, roleCode: 'ADMIN', required: true },
+    update: { roleCode: 'ADMIN', required: true },
+  });
+
   for (const operation of [
     { description: 'Cambio de frenos', defaultHours: 2.5 },
     { description: 'Cambio de aceite', defaultHours: 1 },
