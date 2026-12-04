@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Currency, Prisma, WorkOrderStatus } from '@prisma/client';
+import { Currency, ExchangeRateType, Prisma, WorkOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { IssueInvoicesDto, RecordPaymentDto } from './billing.dto';
 
@@ -39,6 +39,7 @@ export class BillingService {
     const issueDate = new Date();
     if (Number.isNaN(dueDate.getTime())) throw new BadRequestException('Fecha de vencimiento inválida');
     dueDate.setHours(23, 59, 59, 999);
+    const rateType = (dto.rateType ?? 'BCC') as ExchangeRateType;
 
     await this.prisma.$transaction(async (tx) => {
       const order = await tx.workOrder.findUnique({
@@ -50,6 +51,9 @@ export class BillingService {
         throw new BadRequestException('Solo se puede facturar una orden cerrada y entregada');
       }
       if (!order.costSummary) throw new BadRequestException('La orden no tiene un resumen de costos de cierre');
+      const rate = await tx.exchangeRate.findFirst({ where: { date: { lte: issueDate } }, orderBy: { date: 'desc' } });
+      if (!rate) throw new BadRequestException('Registra una tasa BCC/TCT vigente antes de facturar');
+      const exchangeRate = Number(rateType === ExchangeRateType.BCC ? rate.bccRate : rate.tctRate);
 
       const existing = new Set(order.invoices.map((invoice) => invoice.currency));
       for (const currency of [Currency.USD, Currency.CUP]) {
@@ -64,6 +68,9 @@ export class BillingService {
             issueDate,
             dueDate,
             status: 'ISSUED',
+            rateType,
+            exchangeRateId: rate.id,
+            exchangeRate,
             subtotalUsd: isUsd ? order.costSummary.totalCostUsd : 0,
             subtotalCup: isUsd ? 0 : order.costSummary.totalCostCup,
             totalUsd: isUsd ? order.costSummary.invoiceTotalUsd : 0,

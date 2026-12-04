@@ -4,6 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 import {
   InventoryItemDto,
   InventoryMovementDto,
+  ExchangeRateDto,
   ClientDto,
   MachineToolDto,
   OperationCatalogDto,
@@ -19,7 +20,7 @@ export class CatalogsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list() {
-    const [clients, vehicles, operators, machineTools, operations, inventoryItems, warehouses] = await Promise.all([
+    const [clients, vehicles, operators, machineTools, operations, inventoryItems, warehouses, exchangeRates] = await Promise.all([
       this.prisma.client.findMany({ where: { deletedAt: null }, orderBy: { name: 'asc' } }),
       this.prisma.vehicle.findMany({ orderBy: { plate: 'asc' } }),
       this.prisma.operator.findMany({ where: { deletedAt: null }, orderBy: { fullName: 'asc' } }),
@@ -44,6 +45,7 @@ export class CatalogsService {
         include: { _count: { select: { stocks: { where: { stockOnHand: { gt: 0 } } } } } },
         orderBy: { name: 'asc' },
       }),
+      this.prisma.exchangeRate.findMany({ orderBy: { date: 'desc' }, take: 90 }),
     ]);
     return {
       clients,
@@ -58,7 +60,36 @@ export class CatalogsService {
       operations,
       inventoryItems,
       warehouses,
+      exchangeRates,
     };
+  }
+
+  listExchangeRates() {
+    return this.prisma.exchangeRate.findMany({ orderBy: { date: 'desc' }, take: 90 });
+  }
+
+  async upsertExchangeRate(dto: ExchangeRateDto) {
+    const date = new Date(dto.date);
+    if (Number.isNaN(date.getTime())) throw new BadRequestException('Fecha de tasa inválida');
+    date.setHours(0, 0, 0, 0);
+    return this.prisma.exchangeRate.upsert({
+      where: { date },
+      create: {
+        date,
+        bccRate: dto.bccRate,
+        tctRate: dto.tctRate,
+        source: dto.source?.trim() || 'MANUAL',
+        approvedBy: dto.approvedBy?.trim() || null,
+        notes: dto.notes?.trim() || null,
+      },
+      update: {
+        bccRate: dto.bccRate,
+        tctRate: dto.tctRate,
+        source: dto.source?.trim() || 'MANUAL',
+        approvedBy: dto.approvedBy?.trim() || null,
+        notes: dto.notes?.trim() || null,
+      },
+    });
   }
 
   createClient(dto: ClientDto) {

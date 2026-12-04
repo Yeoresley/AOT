@@ -115,6 +115,17 @@ const emptyOptions: FormOptions = {
   stockItems: [],
 };
 
+const statusLabels: Record<string, string> = {
+  OPEN: 'Abierta', RECEIVED: 'Recibida', DIAGNOSIS: 'Diagnóstico', ESTIMATE_PENDING: 'Presupuesto pendiente',
+  AUTHORIZED: 'Autorizada', WAITING_PARTS: 'Esperando piezas', IN_PROGRESS: 'En reparación', QUALITY_CHECK: 'Control de calidad',
+  READY_FOR_DELIVERY: 'Lista para entrega', DELIVERED: 'Entregada', PENDING_CLOSURE: 'Pendiente de cierre', CLOSED: 'Cerrada', CANCELED: 'Cancelada',
+};
+
+const nextStatus: Record<string, string | undefined> = {
+  OPEN: 'RECEIVED', RECEIVED: 'DIAGNOSIS', DIAGNOSIS: 'ESTIMATE_PENDING', ESTIMATE_PENDING: 'AUTHORIZED', AUTHORIZED: 'IN_PROGRESS',
+  WAITING_PARTS: 'IN_PROGRESS', IN_PROGRESS: 'QUALITY_CHECK', QUALITY_CHECK: 'READY_FOR_DELIVERY', READY_FOR_DELIVERY: 'DELIVERED', DELIVERED: 'PENDING_CLOSURE', PENDING_CLOSURE: 'CLOSED',
+};
+
 export function WorkOrdersPage() {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [options, setOptions] = useState<FormOptions>(emptyOptions);
@@ -270,6 +281,23 @@ export function WorkOrdersPage() {
       setError(`No se pudo registrar la salida de ${closingOrder.folio}. Comprueba los datos e inténtalo de nuevo.`);
     } finally {
       setClosing(false);
+    }
+  }
+
+  async function advanceStatus(order: WorkOrder) {
+    const target = nextStatus[order.status];
+    if (!target) return;
+    const notes = window.prompt(`Observación para pasar ${order.folio} a ${statusLabels[target] ?? target}:`, '') ?? '';
+    if (target === 'AUTHORIZED' && !notes.trim()) {
+      setError('La autorización requiere una referencia u observación.');
+      return;
+    }
+    try {
+      await http.post(`/work-orders/${order.id}/status`, { status: target, notes, ...(target === 'AUTHORIZED' ? { authorizationRef: notes } : {}) });
+      await loadOrders();
+    } catch (requestError) {
+      const responseMessage = (requestError as { response?: { data?: { message?: string } } }).response?.data?.message;
+      setError(Array.isArray(responseMessage) ? responseMessage.join(', ') : responseMessage ?? `No se pudo cambiar el estado de ${order.folio}.`);
     }
   }
 
@@ -597,11 +625,12 @@ export function WorkOrdersPage() {
                         </details>
                       )}
                     </td>
-                    <td className="px-4 py-3">{order.status}{order.releasedTo && <><br /><span className="text-xs text-slate-500">Entregado a {order.releasedTo}</span></>}</td>
+                     <td className="px-4 py-3">{statusLabels[order.status] ?? order.status}{order.releasedTo && <><br /><span className="text-xs text-slate-500">Entregado a {order.releasedTo}</span></>}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <button className="mr-3 text-blue-700 hover:underline" onClick={() => void showPreview(order)}>Costos</button>
                       {order.status !== 'CLOSED' && order.status !== 'CANCELED' && (
                         <>
+                          {nextStatus[order.status] && <button className="mr-3 text-purple-700 hover:underline" onClick={() => void advanceStatus(order)}>Avanzar</button>}
                           <button className="mr-3 text-slate-700 hover:underline" onClick={() => setSelectedOrder(order)}>Agregar trabajo</button>
                           {order.operations.length > 0 ? (
                             <button className="text-green-700 hover:underline" onClick={() => { setReleaseForm({ releasedTo: order.deliveredBy, deliveryNotes: '' }); setClosingOrder(order); }}>Registrar salida</button>

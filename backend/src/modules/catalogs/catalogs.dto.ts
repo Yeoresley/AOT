@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export class ClientDto {
   @IsString()
@@ -116,6 +116,35 @@ export class WarehouseDto {
   @IsString()
   @IsNotEmpty()
   name?: string;
+}
+
+export class ExchangeRateDto {
+  @IsDateString()
+  date!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0.0001)
+  bccRate!: number;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0.0001)
+  tctRate!: number;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  source?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  approvedBy?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
 }
 
 export class InventoryItemDto {

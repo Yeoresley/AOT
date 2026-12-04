@@ -10,6 +10,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateWorkOrderDto } from './dto/create-work-order.dto';
 import { AddWorkOrderOperationDto } from './dto/add-work-order-operation.dto';
 import { CloseWorkOrderDto } from './dto/close-work-order.dto';
+import { TransitionWorkOrderDto } from './dto/transition-work-order.dto';
 import { WorkOrderCostingService } from './services/work-order-costing.service';
 
 @Injectable()
@@ -25,11 +26,54 @@ export class WorkOrdersService {
       data: {
         ...dto,
         folio,
+        status: WorkOrderStatus.RECEIVED,
+        priority: dto.priority ?? 'NORMAL',
+        intakeNotes: dto.intakeNotes?.trim() || null,
         receivedAt: new Date(dto.receivedAt),
         statusHistory: {
-          create: [{ toStatus: WorkOrderStatus.OPEN, changedBy: dto.receivedBy, notes: 'Apertura inicial' }],
+          create: [{ toStatus: WorkOrderStatus.RECEIVED, changedBy: dto.receivedBy, notes: 'Recepción inicial del vehículo' }],
         },
       },
+    });
+  }
+
+  async transitionStatus(workOrderId: string, dto: TransitionWorkOrderDto, changedBy: string) {
+    const target = dto.status as WorkOrderStatus;
+    const allowed: Record<WorkOrderStatus, WorkOrderStatus[]> = {
+      OPEN: [WorkOrderStatus.RECEIVED, WorkOrderStatus.DIAGNOSIS, WorkOrderStatus.CANCELED],
+      RECEIVED: [WorkOrderStatus.DIAGNOSIS, WorkOrderStatus.CANCELED],
+      DIAGNOSIS: [WorkOrderStatus.ESTIMATE_PENDING, WorkOrderStatus.AUTHORIZED, WorkOrderStatus.CANCELED],
+      ESTIMATE_PENDING: [WorkOrderStatus.AUTHORIZED, WorkOrderStatus.CANCELED],
+      AUTHORIZED: [WorkOrderStatus.WAITING_PARTS, WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CANCELED],
+      WAITING_PARTS: [WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CANCELED],
+      IN_PROGRESS: [WorkOrderStatus.WAITING_PARTS, WorkOrderStatus.QUALITY_CHECK, WorkOrderStatus.CANCELED],
+      QUALITY_CHECK: [WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.READY_FOR_DELIVERY],
+      READY_FOR_DELIVERY: [WorkOrderStatus.DELIVERED, WorkOrderStatus.IN_PROGRESS],
+      DELIVERED: [WorkOrderStatus.PENDING_CLOSURE, WorkOrderStatus.CLOSED],
+      PENDING_CLOSURE: [WorkOrderStatus.CLOSED],
+      CLOSED: [],
+      CANCELED: [],
+    };
+    const order = await this.prisma.workOrder.findUnique({ where: { id: workOrderId }, select: { id: true, status: true } });
+    if (!order) throw new NotFoundException('Orden no encontrada');
+    if (!allowed[order.status].includes(target)) {
+      throw new BadRequestException(`Transición no permitida: ${order.status} → ${target}`);
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const update = await tx.workOrder.update({
+        where: { id: workOrderId },
+        data: {
+          status: target,
+          ...(target === WorkOrderStatus.AUTHORIZED ? { customerApprovalAt: now, customerApprovalRef: dto.authorizationRef?.trim() || null } : {}),
+          ...(target === WorkOrderStatus.QUALITY_CHECK ? { qualityCheckedAt: now, qualityCheckedBy: changedBy } : {}),
+          ...(target === WorkOrderStatus.DELIVERED ? { deliveredAt: now } : {}),
+        },
+      });
+      await tx.workOrderStatusHistory.create({
+        data: { workOrderId, fromStatus: order.status, toStatus: target, changedBy, notes: dto.notes?.trim() || null },
+      });
+      return update;
     });
   }
 

@@ -5,6 +5,10 @@ export class IssueInvoicesDto {
   @IsOptional()
   @IsDateString()
   dueDate?: string;
+
+  @IsOptional()
+  @IsIn(['BCC', 'TCT'])
+  rateType?: 'BCC' | 'TCT';
 }
 
 export class RecordPaymentDto {

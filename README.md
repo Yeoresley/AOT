@@ -1,6 +1,6 @@
 # Sistema Empresarial de Órdenes de Trabajo - Taller Automotriz (Rapitrans)
 
-Este repositorio contiene una base de producción inicial para una aplicación empresarial moderna con separación de costos y facturación en USD/CUP.
+Este repositorio contiene una base empresarial para el control integral de talleres automotrices, con separación de costos y facturación en USD/CUP y trazabilidad de las tasas operativas BCC/TCT.
 
 - **Backend:** NestJS + Prisma + MariaDB
 - **Frontend:** React + TypeScript + Tailwind CSS + shadcn/ui
@@ -35,4 +35,11 @@ El backend genera el cliente Prisma desde `../prisma/schema.prisma`. Para el ser
 
 Las herramientas y AFT calculan el desgaste por hora con una base de 192 horas mensuales (2 304 horas anuales): valor × depreciación anual ÷ 2 304. El inventario se controla por almacén; los ajustes de conteo físico aceptan saldo cero. La importación de datos de Versat requiere mapear primero una exportación de ejemplo.
 
-El flujo principal permite recibir el vehículo y abrir la OT, registrar trabajos y recursos, documentar a quién se entrega al cierre, emitir una factura en USD y otra en CUP, y registrar cobros parciales o totales por separado. Los números de factura que genera la aplicación son identificadores internos; antes de producción deben ajustarse a la numeración y requisitos fiscales aplicables.
+El flujo principal permite recibir el vehículo y abrir la OT, avanzar por diagnóstico, presupuesto, autorización, reparación, control de calidad, entrega y cierre; registrar trabajos y recursos; documentar a quién se entrega; emitir documentos en USD y CUP con una tasa BCC o TCT congelada; y registrar cobros parciales o totales por separado. Los números de factura que genera la aplicación son identificadores internos; antes de producción deben ajustarse a la numeración y requisitos fiscales aplicables.
+
+Las únicas tasas de cambio operativas de AOT son:
+
+- `BCC`: tasa oficial registrada para la operación.
+- `TCT`: tasa de trabajo interno definida y aprobada por la organización.
+
+Cada tasa se registra por fecha, fuente, responsable y observación. La tasa aplicada a una factura se guarda como una instantánea y no cambia si posteriormente se actualiza el catálogo de tasas. AOT no calcula ni introduce automáticamente una tercera tasa.

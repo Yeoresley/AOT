@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@n
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   ClientDto,
+  ExchangeRateDto,
   InventoryItemDto,
   InventoryMovementDto,
   MachineToolDto,
@@ -20,6 +21,16 @@ export class CatalogsController {
   @Get()
   list() {
     return this.catalogs.list();
+  }
+
+  @Get('exchange-rates')
+  listExchangeRates() {
+    return this.catalogs.listExchangeRates();
+  }
+
+  @Post('exchange-rates')
+  upsertExchangeRate(@Body() dto: ExchangeRateDto) {
+    return this.catalogs.upsertExchangeRate(dto);
   }
 
   @Post('clients')

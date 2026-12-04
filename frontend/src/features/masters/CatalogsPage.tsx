@@ -46,10 +46,11 @@ interface CatalogData {
   operators: Operator[];
   machineTools: MachineTool[];
   operations: Operation[];
+  exchangeRates: Array<{ id: string; date: string; bccRate: number | string; tctRate: number | string; source: string; approvedBy: string | null }>;
 }
 
 const fieldClass = 'w-full rounded-lg border border-slate-300 px-3 py-2';
-const emptyData: CatalogData = { clients: [], vehicles: [], operators: [], machineTools: [], operations: [] };
+const emptyData: CatalogData = { clients: [], vehicles: [], operators: [], machineTools: [], operations: [], exchangeRates: [] };
 
 export function CatalogsPage() {
   const [data, setData] = useState<CatalogData>(emptyData);
@@ -70,6 +71,7 @@ export function CatalogsPage() {
   const [operation, setOperation] = useState({ description: '', defaultHours: '' });
   const [client, setClient] = useState({ name: '', marginUsdPct: '', marginCupPct: '' });
   const [vehicle, setVehicle] = useState({ plate: '', brand: '', model: '', year: '', vin: '' });
+  const [exchangeRate, setExchangeRate] = useState({ date: new Date().toISOString().slice(0, 10), bccRate: '', tctRate: '', source: 'MANUAL', approvedBy: '' });
 
   async function reload() {
     const { data: catalogs } = await http.get<CatalogData>('/catalogs');
@@ -218,6 +220,33 @@ export function CatalogsPage() {
           </table>
           {!loading && !data.operators.length && <p className="py-4 text-sm text-slate-500">No hay trabajadores registrados.</p>}
         </div>
+      </section>
+
+      <section className="rounded-xl border bg-white p-5">
+        <h3 className="text-lg font-semibold">Tasas de cambio operativas</h3>
+        <p className="mt-1 text-sm text-slate-500">AOT usa únicamente BCC y TCT. La tasa aplicada a una factura queda congelada en el documento.</p>
+        <form onSubmit={(event) => void submit(event, 'exchange-rates', {
+          date: new Date(`${exchangeRate.date}T12:00:00`).toISOString(),
+          bccRate: Number(exchangeRate.bccRate),
+          tctRate: Number(exchangeRate.tctRate),
+          source: exchangeRate.source,
+          approvedBy: exchangeRate.approvedBy || undefined,
+        }, null, () => setExchangeRate({ date: new Date().toISOString().slice(0, 10), bccRate: '', tctRate: '', source: 'MANUAL', approvedBy: '' }))} className="mt-4 grid gap-3 md:grid-cols-5">
+          <label className="text-sm font-medium">Fecha
+            <input required type="date" value={exchangeRate.date} onChange={(event) => setExchangeRate({ ...exchangeRate, date: event.target.value })} className={`${fieldClass} mt-1 font-normal`} />
+          </label>
+          <label className="text-sm font-medium">BCC (CUP/USD)
+            <input required type="number" min="0.0001" step="0.0001" value={exchangeRate.bccRate} onChange={(event) => setExchangeRate({ ...exchangeRate, bccRate: event.target.value })} className={`${fieldClass} mt-1 font-normal`} />
+          </label>
+          <label className="text-sm font-medium">TCT (CUP/USD)
+            <input required type="number" min="0.0001" step="0.0001" value={exchangeRate.tctRate} onChange={(event) => setExchangeRate({ ...exchangeRate, tctRate: event.target.value })} className={`${fieldClass} mt-1 font-normal`} />
+          </label>
+          <label className="text-sm font-medium">Fuente
+            <input required value={exchangeRate.source} onChange={(event) => setExchangeRate({ ...exchangeRate, source: event.target.value })} className={`${fieldClass} mt-1 font-normal`} />
+          </label>
+          <div className="flex items-end"><button disabled={saving} className="w-full rounded-lg bg-slate-900 px-4 py-2 text-white">Guardar tasas</button></div>
+        </form>
+        <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr><th className="p-3">Fecha</th><th className="p-3">BCC</th><th className="p-3">TCT</th><th className="p-3">Fuente</th><th className="p-3">Aprobó</th></tr></thead><tbody>{data.exchangeRates.map((rate) => <tr key={rate.id} className="border-t"><td className="p-3">{new Date(rate.date).toLocaleDateString()}</td><td className="p-3">{Number(rate.bccRate).toFixed(4)}</td><td className="p-3">{Number(rate.tctRate).toFixed(4)}</td><td className="p-3">{rate.source}</td><td className="p-3">{rate.approvedBy || '—'}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="rounded-xl border bg-white p-5">

@@ -17,6 +17,8 @@ interface Invoice {
   issueDate: string;
   dueDate: string | null;
   status: string;
+  rateType: 'BCC' | 'TCT' | null;
+  exchangeRate: number | string | null;
   subtotalUsd: number | string;
   subtotalCup: number | string;
   totalUsd: number | string;
@@ -48,6 +50,7 @@ export function BillingPage() {
   const [ready, setReady] = useState<ClosedOrder[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [dueDate, setDueDate] = useState('');
+  const [rateType, setRateType] = useState<'BCC' | 'TCT'>('BCC');
   const [loading, setLoading] = useState(true);
   const [issuingId, setIssuingId] = useState('');
   const [error, setError] = useState('');
@@ -73,7 +76,7 @@ export function BillingPage() {
     setError('');
     setMessage('');
     try {
-      await http.post(`/billing/work-orders/${order.id}/issue`, dueDate ? { dueDate: new Date(`${dueDate}T12:00:00`).toISOString() } : {});
+      await http.post(`/billing/work-orders/${order.id}/issue`, { ...(dueDate ? { dueDate: new Date(`${dueDate}T12:00:00`).toISOString() } : {}), rateType });
       await reload();
       setMessage(`Facturas USD y CUP emitidas para ${order.folio}.`);
     } catch (requestError) {
@@ -104,6 +107,9 @@ export function BillingPage() {
             <h3 className="text-lg font-semibold">Órdenes listas para facturar</h3>
             <p className="mt-1 text-sm text-slate-500">Solo aparecen órdenes cerradas que aún no tienen facturas.</p>
           </div>
+          <label className="text-sm font-medium">Tasa para documento
+            <select value={rateType} onChange={(event) => setRateType(event.target.value as 'BCC' | 'TCT')} className="ml-2 rounded-lg border border-slate-300 px-3 py-2 font-normal"><option value="BCC">BCC</option><option value="TCT">TCT</option></select>
+          </label>
           <label className="text-sm font-medium">Vencimiento (opcional)
             <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-2 font-normal" />
           </label>
@@ -136,13 +142,14 @@ export function BillingPage() {
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600"><tr><th className="p-3">Factura</th><th className="p-3">Orden / cliente</th><th className="p-3">Fecha</th><th className="p-3">Moneda</th><th className="p-3">Total</th><th className="p-3">Estado</th><th className="p-3">Documento</th></tr></thead>
+              <thead className="bg-slate-50 text-slate-600"><tr><th className="p-3">Factura</th><th className="p-3">Orden / cliente</th><th className="p-3">Fecha</th><th className="p-3">Moneda</th><th className="p-3">Tasa</th><th className="p-3">Total</th><th className="p-3">Estado</th><th className="p-3">Documento</th></tr></thead>
               <tbody>{invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-t">
                   <td className="p-3 font-medium">{invoice.invoiceNumber}</td>
                   <td className="p-3">{invoice.workOrder.folio} · {invoice.workOrder.client.name}<br /><span className="text-xs text-slate-500">{invoice.workOrder.vehicle.plate}</span></td>
                   <td className="p-3">{new Date(invoice.issueDate).toLocaleDateString()}</td>
                   <td className="p-3">{invoice.currency}</td>
+                  <td className="p-3">{invoice.rateType ? `${invoice.rateType} · ${money(invoice.exchangeRate)}` : '—'}</td>
                   <td className="p-3 font-semibold">{money(invoice.currency === 'USD' ? invoice.totalUsd : invoice.totalCup)} {invoice.currency}</td>
                   <td className="p-3">{invoiceStatusLabels[invoice.status] ?? invoice.status}</td>
                   <td className="p-3"><button className="text-blue-700 hover:underline" onClick={() => print(invoice)}>Ver / imprimir</button></td>
@@ -166,6 +173,7 @@ export function BillingPage() {
           <p>Entregado a: <strong>{printInvoice.workOrder.releasedTo || '—'}</strong></p>
           <p>Emisión: <strong>{new Date(printInvoice.issueDate).toLocaleDateString()}</strong></p>
           <p>Vencimiento: <strong>{printInvoice.dueDate ? new Date(printInvoice.dueDate).toLocaleDateString() : '—'}</strong></p>
+          <p>Tasa aplicada: <strong>{printInvoice.rateType ? `${printInvoice.rateType} · ${money(printInvoice.exchangeRate)}` : '—'}</strong></p>
         </div>
         {printInvoice.workOrder.costSummary && (() => {
           const summary = printInvoice.workOrder.costSummary;

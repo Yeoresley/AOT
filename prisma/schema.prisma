@@ -10,7 +10,15 @@ datasource db {
 
 enum WorkOrderStatus {
   OPEN
+  RECEIVED
+  DIAGNOSIS
+  ESTIMATE_PENDING
+  AUTHORIZED
+  WAITING_PARTS
   IN_PROGRESS
+  QUALITY_CHECK
+  READY_FOR_DELIVERY
+  DELIVERED
   PENDING_CLOSURE
   CLOSED
   CANCELED
@@ -19,6 +27,11 @@ enum WorkOrderStatus {
 enum Currency {
   USD
   CUP
+}
+
+enum ExchangeRateType {
+  BCC
+  TCT
 }
 
 enum InventoryMovementType {
@@ -116,11 +129,16 @@ model Client {
 }
 
 model ExchangeRate {
-  id           String   @id @default(cuid())
-  date         DateTime @db.Date
-  bccRate      Decimal  @db.Decimal(12, 4)
-  informalRate Decimal  @db.Decimal(12, 4)
-  createdAt    DateTime @default(now())
+  id         String    @id @default(cuid())
+  date       DateTime  @unique @db.Date
+  bccRate    Decimal   @db.Decimal(12, 4)
+  tctRate    Decimal   @db.Decimal(12, 4)
+  source     String    @default("MANUAL")
+  approvedBy String?
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  invoices   Invoice[]
 }
 
 model OperationCatalog {
@@ -178,9 +196,13 @@ model WorkOrder {
   establishmentId       String
   clientId              String
   vehicleId             String
+  priority              String                   @default("NORMAL")
   deliveredBy           String
   receivedBy            String
   receivedAt            DateTime
+  odometerIn            Int?
+  fuelLevelPct          Decimal?                 @db.Decimal(5, 2)
+  intakeNotes           String?
   requestedActivity     String
   vehicleConditionNotes String
   visibleIncidents      String
@@ -188,6 +210,11 @@ model WorkOrder {
   releasedTo            String?
   deliveryNotes         String?
   cancellationReason    String?
+  customerApprovalAt    DateTime?
+  customerApprovalRef   String?
+  qualityCheckedAt      DateTime?
+  qualityCheckedBy      String?
+  deliveredAt           DateTime?
   operations            WorkOrderOperation[]
   consumables           ConsumableEntry[]
   ppas                  PpaEntry[]
@@ -430,48 +457,52 @@ model PurchaseOrder {
 }
 
 model Invoice {
-  id              String           @id @default(cuid())
-  invoiceNumber   String           @unique
+  id              String            @id @default(cuid())
+  invoiceNumber   String            @unique
   workOrderId     String
-  currency        Currency         @default(USD)
+  currency        Currency          @default(USD)
   issueDate       DateTime
   dueDate         DateTime?
   status          String
-  subtotalUsd     Decimal          @db.Decimal(14, 4)
-  subtotalCup     Decimal          @db.Decimal(14, 4)
-  totalUsd        Decimal          @db.Decimal(14, 4)
-  totalCup        Decimal          @db.Decimal(14, 4)
-  workOrder       WorkOrder        @relation(fields: [workOrderId], references: [id])
+  rateType        ExchangeRateType?
+  exchangeRateId  String?
+  exchangeRate    Decimal?          @db.Decimal(12, 4)
+  subtotalUsd     Decimal           @db.Decimal(14, 4)
+  subtotalCup     Decimal           @db.Decimal(14, 4)
+  totalUsd        Decimal           @db.Decimal(14, 4)
+  totalCup        Decimal           @db.Decimal(14, 4)
+  workOrder       WorkOrder         @relation(fields: [workOrderId], references: [id])
+  exchangeRateRef ExchangeRate?     @relation(fields: [exchangeRateId], references: [id])
   receivableItems ReceivableItem[]
-  createdAt       DateTime         @default(now())
+  createdAt       DateTime          @default(now())
 
   @@unique([workOrderId, currency])
 }
 
 model ReceivableItem {
-  id        String   @id @default(cuid())
+  id        String              @id @default(cuid())
   invoiceId String
   dueDate   DateTime
-  amountUsd Decimal  @db.Decimal(14, 4)
-  amountCup Decimal  @db.Decimal(14, 4)
-  paidUsd   Decimal  @db.Decimal(14, 4)
-  paidCup   Decimal  @db.Decimal(14, 4)
+  amountUsd Decimal             @db.Decimal(14, 4)
+  amountCup Decimal             @db.Decimal(14, 4)
+  paidUsd   Decimal             @db.Decimal(14, 4)
+  paidCup   Decimal             @db.Decimal(14, 4)
   status    String
-  invoice   Invoice  @relation(fields: [invoiceId], references: [id])
+  invoice   Invoice             @relation(fields: [invoiceId], references: [id])
   payments  ReceivablePayment[]
-  createdAt DateTime @default(now())
+  createdAt DateTime            @default(now())
 }
 
 model ReceivablePayment {
-  id                String   @id @default(cuid())
-  receivableItemId  String
-  currency          Currency
-  amount            Decimal  @db.Decimal(14, 4)
-  paymentMethod     String
-  reference         String?
-  receivedBy        String
-  receivedAt        DateTime @default(now())
-  receivableItem    ReceivableItem @relation(fields: [receivableItemId], references: [id])
+  id               String         @id @default(cuid())
+  receivableItemId String
+  currency         Currency
+  amount           Decimal        @db.Decimal(14, 4)
+  paymentMethod    String
+  reference        String?
+  receivedBy       String
+  receivedAt       DateTime       @default(now())
+  receivableItem   ReceivableItem @relation(fields: [receivableItemId], references: [id])
 
   @@index([receivableItemId, receivedAt])
 }
