@@ -1,11 +1,11 @@
 -- AlterTable
-ALTER TABLE `consumableentry` ADD COLUMN `inventoryStockId` VARCHAR(191) NULL;
+ALTER TABLE `ConsumableEntry` ADD COLUMN `inventoryStockId` VARCHAR(191) NULL;
 
 -- AlterTable
-ALTER TABLE `inventoryitem` ADD COLUMN `deletedAt` DATETIME(3) NULL;
+ALTER TABLE `InventoryItem` ADD COLUMN `deletedAt` DATETIME(3) NULL;
 
 -- AlterTable
-ALTER TABLE `warehouse` ADD COLUMN `code` VARCHAR(191) NULL;
+ALTER TABLE `Warehouse` ADD COLUMN `code` VARCHAR(191) NULL;
 
 -- CreateTable
 CREATE TABLE `InventoryStock` (

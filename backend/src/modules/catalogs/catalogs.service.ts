@@ -41,7 +41,7 @@ export class CatalogsService {
       }),
       this.prisma.warehouse.findMany({
         where: { deletedAt: null },
-        include: { _count: { select: { stocks: true } } },
+        include: { _count: { select: { stocks: { where: { stockOnHand: { gt: 0 } } } } } },
         orderBy: { name: 'asc' },
       }),
     ]);
@@ -187,7 +187,7 @@ export class CatalogsService {
   async deactivateWarehouse(id: string) {
     const warehouse = await this.prisma.warehouse.findFirst({
       where: { id, deletedAt: null },
-      include: { _count: { select: { stocks: true } } },
+      include: { _count: { select: { stocks: { where: { stockOnHand: { gt: 0 } } } } } },
     });
     if (!warehouse) throw new NotFoundException('Almacén no encontrado');
     if (warehouse._count.stocks) throw new BadRequestException('No se puede desactivar un almacén que tiene existencias');
@@ -282,6 +282,7 @@ export class CatalogsService {
         data: {
           inventoryItemId: item.id,
           warehouseId: warehouse.id,
+          inventoryStockId: stock.id,
           type,
           quantity: dto.quantity,
           unitCostUsd,
@@ -291,7 +292,7 @@ export class CatalogsService {
         },
       });
       return { stock, movement };
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   private hourlyDepreciation(value: number, annualDepreciationPct: number) {

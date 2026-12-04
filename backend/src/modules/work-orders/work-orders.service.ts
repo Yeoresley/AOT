@@ -186,6 +186,7 @@ export class WorkOrdersService {
           data: {
             inventoryItemId: stock.inventoryItemId,
             warehouseId: stock.warehouseId,
+            inventoryStockId: stock.id,
             type: 'OUT',
             quantity: consumable.quantity,
             unitCostUsd,
@@ -256,7 +257,7 @@ export class WorkOrdersService {
           outsourcedServices: true,
         },
       });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async calculatePreview(workOrderId: string) {
