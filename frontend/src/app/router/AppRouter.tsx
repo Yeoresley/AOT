@@ -30,6 +30,7 @@ export function AppRouter() {
         path="/login"
         element={loading ? <div className="p-8 text-slate-500">Verificando sesión...</div> : user ? <Navigate to="/" replace /> : <LoginPage />}
       />
+      <Route path="/portal" element={<ExternalPortalPage />} />
       <Route
         path="/"
         element={
