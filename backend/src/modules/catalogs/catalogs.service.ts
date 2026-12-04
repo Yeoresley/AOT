@@ -102,6 +102,11 @@ export class CatalogsService {
     });
   }
 
+  async updateClient(id: string, dto: ClientDto) {
+    await this.requireExists(this.prisma.client.findFirst({ where: { id, deletedAt: null } }), 'Cliente no encontrado');
+    return this.prisma.client.update({ where: { id }, data: { name: dto.name.trim(), marginUsdPct: dto.marginUsdPct, marginCupPct: dto.marginCupPct } });
+  }
+
   createVehicle(dto: VehicleDto) {
     const plate = dto.plate.trim().toUpperCase();
     return this.prisma.vehicle.findUnique({ where: { plate } }).then((existing) => {
@@ -116,6 +121,14 @@ export class CatalogsService {
         },
       });
     });
+  }
+
+  async updateVehicle(id: string, dto: VehicleDto) {
+    await this.requireExists(this.prisma.vehicle.findUnique({ where: { id } }), 'Vehículo no encontrado');
+    const plate = dto.plate.trim().toUpperCase();
+    const duplicate = await this.prisma.vehicle.findFirst({ where: { plate, NOT: { id } } });
+    if (duplicate) throw new ConflictException('Ya existe un vehículo con esa matrícula');
+    return this.prisma.vehicle.update({ where: { id }, data: { plate, brand: dto.brand.trim(), model: dto.model.trim(), year: dto.year, vin: dto.vin?.trim() || null } });
   }
 
   createOperator(dto: OperatorDto) {

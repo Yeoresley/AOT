@@ -38,9 +38,19 @@ export class CatalogsController {
     return this.catalogs.createClient(dto);
   }
 
+  @Patch('clients/:id')
+  updateClient(@Param('id') id: string, @Body() dto: ClientDto) {
+    return this.catalogs.updateClient(id, dto);
+  }
+
   @Post('vehicles')
   createVehicle(@Body() dto: VehicleDto) {
     return this.catalogs.createVehicle(dto);
+  }
+
+  @Patch('vehicles/:id')
+  updateVehicle(@Param('id') id: string, @Body() dto: VehicleDto) {
+    return this.catalogs.updateVehicle(id, dto);
   }
 
   @Post('operators')

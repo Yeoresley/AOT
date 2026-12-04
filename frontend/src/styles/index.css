@@ -6,6 +6,40 @@ body {
   @apply bg-slate-50 text-slate-900;
 }
 
+dialog.modal-shell {
+  width: min(calc(100% - 2rem), 44rem);
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: inherit;
+}
+
+dialog.modal-xl { width: min(calc(100% - 2rem), 72rem); }
+dialog.modal-shell::backdrop { background: rgb(15 23 42 / 0.55); }
+dialog.modal-shell:modal { overscroll-behavior: contain; }
+.modal-panel { display: flex; max-height: calc(100vh - 2rem); flex-direction: column; overflow: hidden; border: 1px solid rgb(226 232 240); border-radius: 1rem; background: white; box-shadow: 0 24px 70px rgb(15 23 42 / 0.24); }
+.modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; }
+.modal-header { border-bottom: 1px solid rgb(226 232 240); }
+.modal-footer { justify-content: flex-end; border-top: 1px solid rgb(226 232 240); }
+.modal-body { overflow: auto; padding: 1.25rem; }
+.icon-button { display: inline-grid; min-width: 2rem; min-height: 2rem; place-items: center; border-radius: 0.5rem; color: rgb(71 85 105); font-size: 1.5rem; line-height: 1; }
+.icon-button:hover, .icon-button:focus-visible { background: rgb(241 245 249); color: rgb(15 23 42); }
+.table-region { overflow: auto; border: 1px solid rgb(226 232 240); border-radius: 0.75rem; background: white; }
+.table-region table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+.table-region caption { padding: 0.75rem 1rem; text-align: left; font-weight: 600; }
+.table-region th { background: rgb(248 250 252); color: rgb(71 85 105); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.table-region th, .table-region td { padding: 0.75rem 1rem; vertical-align: top; border-top: 1px solid rgb(226 232 240); }
+.table-region thead th { border-top: 0; }
+.table-region tbody tr:hover { background: rgb(248 250 252); }
+.status-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 0.2rem 0.55rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.status-pill-blue { background: rgb(219 234 254); color: rgb(30 64 175); }
+.status-pill-green { background: rgb(220 252 231); color: rgb(22 101 52); }
+.status-pill-amber { background: rgb(254 243 199); color: rgb(146 64 14); }
+.status-pill-red { background: rgb(254 226 226); color: rgb(153 27 27); }
+.status-pill-slate { background: rgb(241 245 249); color: rgb(51 65 85); }
+
 @media print {
   body * {
     visibility: hidden !important;
