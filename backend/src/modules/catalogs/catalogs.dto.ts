@@ -116,6 +116,16 @@ export class WarehouseDto {
   @IsString()
   @IsNotEmpty()
   name?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  versatCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  tkcCode?: string;
 }
 
 export class ExchangeRateDto {
@@ -157,6 +167,16 @@ export class InventoryItemDto {
   @IsString()
   @IsNotEmpty()
   description?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  tkcCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  versatCode?: string;
 
   @IsOptional()
   @IsString()
@@ -213,4 +233,9 @@ export class InventoryMovementDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  reason?: string;
 }

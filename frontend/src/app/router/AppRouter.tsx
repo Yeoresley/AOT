@@ -16,6 +16,7 @@ import { PortalAdminPage } from '../../features/external-portal/PortalAdminPage'
 import { ExportsPage } from '../../features/exports/ExportsPage';
 import { SecurityPage } from '../../features/security/SecurityPage';
 import { InventoryCatalogPage } from '../../features/masters/InventoryCatalogPage';
+import { InventoryReconciliationPage } from '../../features/inventory/InventoryReconciliationPage';
 import { useAuth } from '../../shared/auth/AuthContext';
 
 function PrivateRoute({ children }: { children: JSX.Element }) {
@@ -48,6 +49,7 @@ export function AppRouter() {
         <Route path="catalogs" element={<CatalogsPage />} />
         <Route path="catalogs/inventory" element={<InventoryCatalogPage />} />
         <Route path="inventory" element={<InventoryPage />} />
+        <Route path="inventory/reconciliation" element={<InventoryReconciliationPage />} />
         <Route path="purchasing" element={<PurchasingPage />} />
         <Route path="billing" element={<BillingPage />} />
         <Route path="receivables" element={<ReceivablesPage />} />

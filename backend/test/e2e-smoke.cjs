@@ -33,6 +33,22 @@ async function main() {
   expectStatus(catalogs, 200, 'catálogos');
   assert.ok(Array.isArray(catalogs.body.exchangeRates), 'faltan tasas BCC/TCT');
 
+  const suffix = Date.now().toString();
+  const sourceWarehouse = await request('/catalogs/warehouses', { method: 'POST', headers: auth, body: JSON.stringify({ name: `E2E origen ${suffix}`, code: `E2E-A-${suffix}`, versatCode: `E2E-V-A-${suffix}`, tkcCode: `E2E-T-A-${suffix}` }) });
+  expectStatus(sourceWarehouse, 201, 'crear almacén origen');
+  const targetWarehouse = await request('/catalogs/warehouses', { method: 'POST', headers: auth, body: JSON.stringify({ name: `E2E destino ${suffix}`, code: `E2E-B-${suffix}`, versatCode: `E2E-V-B-${suffix}`, tkcCode: `E2E-T-B-${suffix}` }) });
+  expectStatus(targetWarehouse, 201, 'crear almacén destino');
+  const inventoryItem = await request('/catalogs/inventory-items', { method: 'POST', headers: auth, body: JSON.stringify({ sku: `E2E-SKU-${suffix}`, versatCode: `E2E-V-${suffix}`, tkcCode: `E2E-T-${suffix}`, description: 'Insumo E2E', unitMeasure: 'unidad', averageCostUsd: 10, averageCostCup: 250 }) });
+  expectStatus(inventoryItem, 201, 'crear insumo con equivalencias');
+  const stockEntry = await request('/catalogs/inventory-movements', { method: 'POST', headers: auth, body: JSON.stringify({ inventoryItemId: inventoryItem.body.id, warehouseId: sourceWarehouse.body.id, type: 'IN', quantity: 10, unitCostUsd: 10, unitCostCup: 250, reference: `E2E-IN-${suffix}` }) });
+  expectStatus(stockEntry, 201, 'registrar entrada');
+  const transfer = await request('/inventory/transfers', { method: 'POST', headers: auth, body: JSON.stringify({ inventoryItemId: inventoryItem.body.id, fromWarehouseId: sourceWarehouse.body.id, toWarehouseId: targetWarehouse.body.id, quantity: 3, reference: `E2E-TR-${suffix}` }) });
+  expectStatus(transfer, 201, 'registrar transferencia');
+  assert.ok(transfer.body.transfer.transferNumber, 'transferencia sin documento');
+  const reconciliation = await request('/inventory/reconciliations', { method: 'POST', headers: auth, body: JSON.stringify({ sourceSystem: 'VERSAT', periodFrom: '2026-01-01', periodTo: '2026-12-31', lines: [{ versatCode: `E2E-V-${suffix}`, warehouseCode: `E2E-V-B-${suffix}`, externalCode: `E2E-V-${suffix}`, externalQuantity: 3 }] }) });
+  expectStatus(reconciliation, 201, 'crear conciliación');
+  assert.equal(reconciliation.body.lines.length, 1);
+
   const flows = await request('/approvals/flows', { headers: auth });
   expectStatus(flows, 200, 'flujos de aprobación');
   const flow = flows.body.find((item) => item.flowCode === 'OT_AUTORIZACION');

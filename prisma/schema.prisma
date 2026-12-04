@@ -120,14 +120,19 @@ model Establishment {
 }
 
 model Warehouse {
-  id        String              @id @default(cuid())
-  code      String?             @unique
-  name      String
-  stocks    InventoryStock[]
-  movements InventoryMovement[]
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @updatedAt
-  deletedAt DateTime?
+  id              String                @id @default(cuid())
+  code            String?               @unique
+  versatCode      String?               @unique
+  tkcCode         String?               @unique
+  name            String
+  stocks          InventoryStock[]
+  movements       InventoryMovement[]
+  transferSources InventoryTransfer[]   @relation("TransferSource")
+  transferTargets InventoryTransfer[]   @relation("TransferTarget")
+  reconciliationLines InventoryReconciliationLine[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  deletedAt       DateTime?
 }
 
 model Client {
@@ -345,13 +350,38 @@ model InventoryMovement {
   unitCostCup      Decimal               @db.Decimal(14, 4)
   reference        String?
   notes            String?
+  reason           String?
+  transferId       String?
   inventoryItem    InventoryItem         @relation(fields: [inventoryItemId], references: [id])
   warehouse        Warehouse             @relation(fields: [warehouseId], references: [id])
   createdAt        DateTime              @default(now())
   InventoryStock   InventoryStock?       @relation(fields: [inventoryStockId], references: [id])
   inventoryStockId String?
+  transfer         InventoryTransfer?   @relation(fields: [transferId], references: [id])
 
   @@index([inventoryItemId, warehouseId, createdAt])
+}
+
+model InventoryTransfer {
+  id              String              @id @default(cuid())
+  transferNumber  String              @unique
+  inventoryItemId String
+  fromWarehouseId String
+  toWarehouseId   String
+  quantity        Decimal             @db.Decimal(14, 3)
+  unitCostUsd     Decimal             @db.Decimal(14, 4)
+  unitCostCup     Decimal             @db.Decimal(14, 4)
+  reference       String?
+  notes           String?
+  createdById     String?
+  createdAt       DateTime            @default(now())
+  inventoryItem   InventoryItem       @relation(fields: [inventoryItemId], references: [id])
+  fromWarehouse   Warehouse           @relation("TransferSource", fields: [fromWarehouseId], references: [id])
+  toWarehouse     Warehouse           @relation("TransferTarget", fields: [toWarehouseId], references: [id])
+  movements       InventoryMovement[]
+
+  @@index([inventoryItemId, createdAt])
+  @@index([fromWarehouseId, toWarehouseId, createdAt])
 }
 
 model PpaEntry {
@@ -442,6 +472,8 @@ model DomainEventOutbox {
 model InventoryItem {
   id             String              @id @default(cuid())
   sku            String              @unique
+  tkcCode        String?             @unique
+  versatCode     String?             @unique
   description    String
   unitMeasure    String
   stockOnHand    Decimal             @db.Decimal(14, 3)
@@ -452,9 +484,43 @@ model InventoryItem {
   averageCostCup Decimal             @db.Decimal(14, 4)
   stocks         InventoryStock[]
   movements      InventoryMovement[]
+  transfers      InventoryTransfer[]
+  reconciliationLines InventoryReconciliationLine[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   deletedAt      DateTime?
+}
+
+model InventoryReconciliation {
+  id           String                          @id @default(cuid())
+  sourceSystem String
+  periodFrom   DateTime                        @db.Date
+  periodTo     DateTime                        @db.Date
+  status       String                          @default("DRAFT")
+  notes        String?
+  createdById  String?
+  createdAt    DateTime                        @default(now())
+  lines        InventoryReconciliationLine[]
+
+  @@index([sourceSystem, periodFrom, periodTo])
+}
+
+model InventoryReconciliationLine {
+  id              String                 @id @default(cuid())
+  reconciliationId String
+  inventoryItemId String
+  warehouseId     String
+  externalCode    String?
+  externalQuantity Decimal               @db.Decimal(14, 3)
+  aotQuantity     Decimal                @db.Decimal(14, 3)
+  difference      Decimal                @db.Decimal(14, 3)
+  note            String?
+  reconciliation  InventoryReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  inventoryItem   InventoryItem          @relation(fields: [inventoryItemId], references: [id])
+  warehouse       Warehouse              @relation(fields: [warehouseId], references: [id])
+
+  @@index([reconciliationId])
+  @@index([inventoryItemId, warehouseId])
 }
 
 model PurchaseOrder {

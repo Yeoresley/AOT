@@ -220,12 +220,27 @@ export class CatalogsService {
 
   async createWarehouse(dto: WarehouseDto) {
     if (!dto.name) throw new BadRequestException('El nombre del almacén es obligatorio');
-    return this.prisma.warehouse.create({ data: { code: dto.code, name: dto.name } });
+    return this.prisma.warehouse.create({
+      data: {
+        code: dto.code?.trim() || null,
+        name: dto.name.trim(),
+        versatCode: dto.versatCode?.trim() || null,
+        tkcCode: dto.tkcCode?.trim() || null,
+      },
+    });
   }
 
   async updateWarehouse(id: string, dto: WarehouseDto) {
     await this.requireExists(this.prisma.warehouse.findFirst({ where: { id, deletedAt: null } }), 'Almacén no encontrado');
-    return this.prisma.warehouse.update({ where: { id }, data: dto });
+    return this.prisma.warehouse.update({
+      where: { id },
+      data: {
+        code: dto.code?.trim() || null,
+        name: dto.name?.trim(),
+        versatCode: dto.versatCode?.trim() || null,
+        tkcCode: dto.tkcCode?.trim() || null,
+      },
+    });
   }
 
   async deactivateWarehouse(id: string) {
@@ -244,9 +259,11 @@ export class CatalogsService {
     }
     return this.prisma.inventoryItem.create({
       data: {
-        sku: dto.sku,
-        description: dto.description,
-        unitMeasure: dto.unitMeasure,
+        sku: dto.sku.trim(),
+        tkcCode: dto.tkcCode?.trim() || null,
+        versatCode: dto.versatCode?.trim() || null,
+        description: dto.description.trim(),
+        unitMeasure: dto.unitMeasure.trim(),
         stockOnHand: 0,
         minStock: 0,
         averageCostUsd: dto.averageCostUsd ?? 0,
@@ -257,7 +274,18 @@ export class CatalogsService {
 
   async updateInventoryItem(id: string, dto: InventoryItemDto) {
     await this.requireExists(this.prisma.inventoryItem.findFirst({ where: { id, deletedAt: null } }), 'Insumo no encontrado');
-    return this.prisma.inventoryItem.update({ where: { id }, data: dto });
+    return this.prisma.inventoryItem.update({
+      where: { id },
+      data: {
+        sku: dto.sku?.trim(),
+        tkcCode: dto.tkcCode?.trim() || null,
+        versatCode: dto.versatCode?.trim() || null,
+        description: dto.description?.trim(),
+        unitMeasure: dto.unitMeasure?.trim(),
+        averageCostUsd: dto.averageCostUsd,
+        averageCostCup: dto.averageCostCup,
+      },
+    });
   }
 
   async deactivateInventoryItem(id: string) {
@@ -333,6 +361,7 @@ export class CatalogsService {
           unitCostCup,
           reference: dto.reference,
           notes: dto.notes,
+          reason: dto.reason,
         },
       });
       return { stock, movement };

@@ -1,6 +1,7 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { InventoryService } from './inventory.service';
+import { CreateReconciliationDto, InventoryTransferDto } from './inventory.dto';
 
 @Controller('inventory')
 export class InventoryController {
@@ -31,5 +32,29 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   summary() {
     return this.inventory.summary();
+  }
+
+  @Get('transfers')
+  @UseGuards(JwtAuthGuard)
+  listTransfers() {
+    return this.inventory.listTransfers();
+  }
+
+  @Post('transfers')
+  @UseGuards(JwtAuthGuard)
+  transfer(@Body() dto: InventoryTransferDto, @Req() request: AuthenticatedRequest) {
+    return this.inventory.transfer(dto, request.user.sub);
+  }
+
+  @Get('reconciliations')
+  @UseGuards(JwtAuthGuard)
+  listReconciliations() {
+    return this.inventory.listReconciliations();
+  }
+
+  @Post('reconciliations')
+  @UseGuards(JwtAuthGuard)
+  createReconciliation(@Body() dto: CreateReconciliationDto, @Req() request: AuthenticatedRequest) {
+    return this.inventory.createReconciliation(dto, request.user.sub);
   }
 }
