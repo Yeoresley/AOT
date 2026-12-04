@@ -12,6 +12,7 @@ import { ReceivablesPage } from '../../features/receivables/ReceivablesPage';
 import { ApprovalsPage } from '../../features/approvals/ApprovalsPage';
 import { AnalyticsPage } from '../../features/analytics/AnalyticsPage';
 import { ExternalPortalPage } from '../../features/external-portal/ExternalPortalPage';
+import { PortalAdminPage } from '../../features/external-portal/PortalAdminPage';
 import { useAuth } from '../../shared/auth/AuthContext';
 
 function PrivateRoute({ children }: { children: JSX.Element }) {
@@ -48,7 +49,7 @@ export function AppRouter() {
         <Route path="receivables" element={<ReceivablesPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
-        <Route path="external-portal" element={<ExternalPortalPage />} />
+        <Route path="external-portal" element={<PortalAdminPage />} />
         <Route path="reports" element={<ReportsPage />} />
       </Route>
     </Routes>
