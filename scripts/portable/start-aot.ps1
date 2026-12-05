@@ -28,7 +28,7 @@ if (-not (Test-Path $dbPidFile)) {
 }
 $ready = $false
 for ($attempt = 0; $attempt -lt 40; $attempt++) {
-  & $mariaAdmin --protocol=tcp --host=127.0.0.1 --port=$dbPort --user=root --password= ping 2>$null | Out-Null
+  & $mariaAdmin --protocol=tcp --host=127.0.0.1 --port=$dbPort --user=root --password= ping 2>&1 | Out-Null
   if ($LASTEXITCODE -eq 0) { $ready = $true; break }
   Start-Sleep -Milliseconds 500
 }
