@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Currency, ExchangeRateType, Prisma, WorkOrderStatus } from '@prisma/client';
+import ExcelJS from 'exceljs';
+import PDFDocument from 'pdfkit';
 import { PrismaService } from '../../database/prisma.service';
 import { IssueInvoicesDto, RecordPaymentDto } from './billing.dto';
 
@@ -24,6 +26,71 @@ export class BillingService {
       include: invoiceInclude,
       orderBy: { issueDate: 'desc' },
     });
+  }
+
+  async exportInvoice(id: string, format: 'pdf' | 'xlsx') {
+    const invoice = await this.prisma.invoice.findUnique({ where: { id }, include: invoiceInclude });
+    if (!invoice) throw new NotFoundException('Factura no encontrada');
+    const currency = invoice.currency;
+    const total = Number(currency === Currency.USD ? invoice.totalUsd : invoice.totalCup);
+    const summary = invoice.workOrder.costSummary;
+    const rows: Array<[string, number]> = summary ? [
+      ['Mano de obra', Number(currency === Currency.USD ? summary.salaryUsd : summary.salaryCup)],
+      ['Gastos asociados', Number(currency === Currency.USD ? summary.salaryOverheadUsd : summary.salaryOverheadCup)],
+      ['Depreciación de equipos', Number(currency === Currency.USD ? summary.depreciationUsd : summary.depreciationCup)],
+      ['Insumos', Number(currency === Currency.USD ? summary.consumablesUsd : summary.consumablesCup)],
+      ['Piezas y partes', Number(currency === Currency.USD ? summary.ppaUsd : summary.ppaCup)],
+      ['Servicios subcontratados', Number(currency === Currency.USD ? summary.outsourcedUsd : summary.outsourcedCup)],
+      ['Margen comercial', Number(currency === Currency.USD ? summary.marginUsd : summary.marginCup)],
+    ] : [];
+    const filename = `${invoice.invoiceNumber}.${format}`;
+    if (format === 'xlsx') {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Factura');
+      sheet.addRow([invoice.workOrder.establishment.name]);
+      sheet.addRow([invoice.workOrder.establishment.address]);
+      sheet.addRow([`Factura ${currency}`, invoice.invoiceNumber]);
+      sheet.addRow(['Cliente', invoice.workOrder.client.name, 'Correo', invoice.workOrder.client.email ?? '']);
+      sheet.addRow(['Orden', invoice.workOrder.folio, 'Vehículo', `${invoice.workOrder.vehicle.plate} · ${invoice.workOrder.vehicle.brand} ${invoice.workOrder.vehicle.model}`]);
+      sheet.addRow(['Emisión', invoice.issueDate, 'Vencimiento', invoice.dueDate ?? '']);
+      sheet.addRow([]);
+      sheet.addRow(['Concepto', `Importe ${currency}`]);
+      rows.forEach((row) => sheet.addRow(row));
+      sheet.addRow([`Total ${currency}`, total]);
+      sheet.getColumn(1).width = 32;
+      sheet.getColumn(2).width = 22;
+      sheet.getColumn(3).width = 18;
+      sheet.getColumn(4).width = 42;
+      sheet.getRow(1).font = { bold: true, size: 15 };
+      sheet.getRow(3).font = { bold: true, size: 13 };
+      sheet.getRow(8).font = { bold: true };
+      sheet.getRow(9 + rows.length).font = { bold: true };
+      return { buffer: Buffer.from(await workbook.xlsx.writeBuffer()), contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename };
+    }
+    const buffer = await new Promise<Buffer>((resolve) => {
+      const document = new PDFDocument({ margin: 48, size: 'A4' });
+      const chunks: Buffer[] = [];
+      document.on('data', (chunk) => chunks.push(chunk));
+      document.on('end', () => resolve(Buffer.concat(chunks)));
+      document.fontSize(16).fillColor('#0f172a').text(invoice.workOrder.establishment.name);
+      document.fontSize(9).fillColor('#64748b').text(invoice.workOrder.establishment.address);
+      if (invoice.workOrder.establishment.taxId) document.text(`Identificación fiscal: ${invoice.workOrder.establishment.taxId}`);
+      document.moveDown().fontSize(18).fillColor('#0f172a').text(`Factura ${currency}`);
+      document.fontSize(10).text(invoice.invoiceNumber);
+      document.moveDown().fontSize(10).text(`Cliente: ${invoice.workOrder.client.name}`);
+      if (invoice.workOrder.client.taxId) document.text(`Identificación: ${invoice.workOrder.client.taxId}`);
+      if (invoice.workOrder.client.email) document.text(`Correo: ${invoice.workOrder.client.email}`);
+      document.text(`Orden: ${invoice.workOrder.folio}`);
+      document.text(`Vehículo: ${invoice.workOrder.vehicle.plate} · ${invoice.workOrder.vehicle.brand} ${invoice.workOrder.vehicle.model}`);
+      document.text(`Emisión: ${invoice.issueDate.toLocaleDateString('es-CU')} · Vencimiento: ${invoice.dueDate?.toLocaleDateString('es-CU') ?? '—'}`);
+      document.moveDown().font('Helvetica-Bold').text('Concepto', 48, document.y, { continued: true }).text(`Importe ${currency}`, { align: 'right' });
+      document.font('Helvetica');
+      rows.forEach(([label, value]) => document.text(label, 48, document.y, { continued: true }).text(value.toFixed(2), { align: 'right' }));
+      document.moveDown().font('Helvetica-Bold').text(`Total: ${total.toFixed(2)} ${currency}`, { align: 'right' });
+      if (invoice.workOrder.establishment.footerNote) document.moveDown(2).font('Helvetica').fontSize(8).fillColor('#64748b').text(invoice.workOrder.establishment.footerNote);
+      document.end();
+    });
+    return { buffer, contentType: 'application/pdf', filename };
   }
 
   async listReadyToInvoice() {
@@ -125,17 +192,17 @@ export class BillingService {
       const amountDue = Number(isUsd ? item.amountUsd : item.amountCup);
       const alreadyPaid = Number(isUsd ? item.paidUsd : item.paidCup);
       const remaining = amountDue - alreadyPaid;
-      if (dto.amount > remaining + 0.00005) {
-        throw new BadRequestException(`El cobro supera el saldo pendiente de ${remaining.toFixed(4)} ${item.invoice.currency}`);
-      }
+      const overage = Math.max(0, dto.amount - remaining);
+      if (overage > 0.00005 && !dto.overageType) throw new BadRequestException('Selecciona si el excedente es propina u otro ingreso, o crédito a favor del cliente');
+      const appliedAmount = Math.min(dto.amount, remaining);
 
       const update = await tx.receivableItem.updateMany({
         where: isUsd
           ? { id: item.id, paidUsd: item.paidUsd }
           : { id: item.id, paidCup: item.paidCup },
         data: {
-          ...(isUsd ? { paidUsd: { increment: dto.amount } } : { paidCup: { increment: dto.amount } }),
-          status: dto.amount >= remaining - 0.00005 ? 'PAID' : 'PARTIALLY_PAID',
+          ...(isUsd ? { paidUsd: { increment: appliedAmount } } : { paidCup: { increment: appliedAmount } }),
+          status: appliedAmount >= remaining - 0.00005 ? 'PAID' : 'PARTIALLY_PAID',
         },
       });
       if (update.count !== 1) throw new BadRequestException('La cuenta cambió durante el cobro; actualiza e inténtalo nuevamente');
@@ -145,12 +212,15 @@ export class BillingService {
           receivableItemId,
           currency: item.invoice.currency,
           amount: dto.amount,
+          appliedAmount,
+          overageAmount: overage,
+          overageType: overage > 0.00005 ? dto.overageType : null,
           paymentMethod: dto.paymentMethod,
           reference: dto.reference?.trim() || null,
           receivedBy,
         },
       });
-      const status = dto.amount >= remaining - 0.00005 ? 'PAID' : 'PARTIALLY_PAID';
+      const status = appliedAmount >= remaining - 0.00005 ? 'PAID' : 'PARTIALLY_PAID';
       await tx.invoice.update({ where: { id: item.invoiceId }, data: { status } });
       return { payment, status };
     });

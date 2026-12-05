@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { http } from '../../shared/api/http';
+import { ConfirmModal } from '../../shared/ui/ConfirmModal';
 
 interface ClosedOrder {
   id: string;
@@ -56,6 +57,7 @@ export function BillingPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [printInvoice, setPrintInvoice] = useState<Invoice | null>(null);
+  const [confirmOrder, setConfirmOrder] = useState<ClosedOrder | null>(null);
 
   async function reload() {
     const [readyResult, invoiceResult] = await Promise.all([
@@ -71,7 +73,6 @@ export function BillingPage() {
   }, []);
 
   async function issue(order: ClosedOrder) {
-    if (!window.confirm(`Se emitirán dos facturas independientes para ${order.folio}: una en USD y otra en CUP. ¿Continuar?`)) return;
     setIssuingId(order.id);
     setError('');
     setMessage('');
@@ -87,9 +88,19 @@ export function BillingPage() {
     }
   }
 
-  function print(invoice: Invoice) {
-    setPrintInvoice(invoice);
-    window.setTimeout(() => window.print(), 100);
+  async function downloadInvoice(invoice: Invoice, format: 'pdf' | 'xlsx') {
+    setError('');
+    try {
+      const response = await http.get(`/billing/invoices/${invoice.id}/export`, { params: { format }, responseType: 'blob' });
+      const blob = new Blob([response.data], { type: format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${invoice.invoiceNumber}.${format}`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+      setMessage(`${invoice.invoiceNumber} descargada en ${format.toUpperCase()}.`);
+    } catch { setError(`No se pudo generar la factura ${invoice.invoiceNumber} en ${format.toUpperCase()}.`); }
   }
 
   return (
@@ -127,7 +138,7 @@ export function BillingPage() {
                   <td className="p-3">{order.closedAt ? new Date(order.closedAt).toLocaleDateString() : '—'}</td>
                   <td className="p-3">{money(order.costSummary?.invoiceTotalUsd)}</td>
                   <td className="p-3">{money(order.costSummary?.invoiceTotalCup)}</td>
-                  <td className="p-3"><button disabled={Boolean(issuingId)} onClick={() => void issue(order)} className="rounded-lg bg-slate-900 px-3 py-2 text-white disabled:opacity-50">{issuingId === order.id ? 'Emitiendo...' : 'Emitir USD + CUP'}</button></td>
+                  <td className="p-3"><button disabled={Boolean(issuingId)} onClick={() => setConfirmOrder(order)} className="rounded-lg bg-slate-900 px-3 py-2 text-white disabled:opacity-50">{issuingId === order.id ? 'Emitiendo...' : 'Emitir USD + CUP'}</button></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -152,7 +163,7 @@ export function BillingPage() {
                   <td className="p-3">{invoice.rateType ? `${invoice.rateType} · ${money(invoice.exchangeRate)}` : '—'}</td>
                   <td className="p-3 font-semibold">{money(invoice.currency === 'USD' ? invoice.totalUsd : invoice.totalCup)} {invoice.currency}</td>
                   <td className="p-3">{invoiceStatusLabels[invoice.status] ?? invoice.status}</td>
-                  <td className="p-3"><button className="text-blue-700 hover:underline" onClick={() => print(invoice)}>Ver / imprimir</button></td>
+                  <td className="p-3"><div className="flex flex-wrap gap-2"><button type="button" className="text-blue-700 hover:underline" onClick={() => void downloadInvoice(invoice, 'pdf')}>PDF</button><button type="button" className="text-blue-700 hover:underline" onClick={() => void downloadInvoice(invoice, 'xlsx')}>XLSX</button></div></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -195,9 +206,13 @@ export function BillingPage() {
         <div className="mt-6 border-t pt-4 text-right">
           <p className="text-xl font-bold">Total: {money(printInvoice.currency === 'USD' ? printInvoice.totalUsd : printInvoice.totalCup)} {printInvoice.currency}</p>
         </div>
-        <button className="no-print mt-5 rounded-lg border px-4 py-2" onClick={() => window.print()}>Imprimir</button>
+        <button className="no-print mt-5 rounded-lg border px-4 py-2" onClick={() => void downloadInvoice(printInvoice, 'pdf')}>Descargar PDF</button>
+        <button className="no-print ml-2 mt-5 rounded-lg border px-4 py-2" onClick={() => void downloadInvoice(printInvoice, 'xlsx')}>Descargar XLSX</button>
         <button className="no-print ml-2 mt-5 rounded-lg border px-4 py-2" onClick={() => setPrintInvoice(null)}>Cerrar</button>
       </div>}
+      <ConfirmModal open={Boolean(confirmOrder)} title="Emitir factura de la OT" description="Se crearán documentos separados en USD y CUP." confirmLabel="Emitir USD + CUP" busy={Boolean(issuingId)} onClose={() => { if (!issuingId) setConfirmOrder(null); }} onConfirm={() => { if (confirmOrder) { setConfirmOrder(null); void issue(confirmOrder); } }}>
+        <p>Se emitirán dos facturas independientes para <strong>{confirmOrder?.folio}</strong>. Revisa antes que el costeo y la tasa seleccionada sean correctos.</p>
+      </ConfirmModal>
     </section>
   );
 }

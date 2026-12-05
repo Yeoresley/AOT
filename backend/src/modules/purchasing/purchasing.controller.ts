@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreatePurchaseOrderDto } from './purchasing.dto';
+import { CreatePurchaseOrderDto, PurchaseOrderStatusDto, SupplierDto } from './purchasing.dto';
 import { PurchasingService } from './purchasing.service';
 
 @Controller('purchasing')
@@ -26,5 +26,23 @@ export class PurchasingController {
   @UseGuards(JwtAuthGuard)
   create(@Body() dto: CreatePurchaseOrderDto) {
     return this.purchasing.create(dto);
+  }
+
+  @Patch('purchase-orders/:id/status')
+  @UseGuards(JwtAuthGuard)
+  changeStatus(@Param('id') id: string, @Body() dto: PurchaseOrderStatusDto) {
+    return this.purchasing.changeStatus(id, dto.status);
+  }
+
+  @Get('suppliers')
+  @UseGuards(JwtAuthGuard)
+  listSuppliers() {
+    return this.purchasing.listSuppliers();
+  }
+
+  @Post('suppliers')
+  @UseGuards(JwtAuthGuard)
+  createSupplier(@Body() dto: SupplierDto) {
+    return this.purchasing.createSupplier(dto);
   }
 }

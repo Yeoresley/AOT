@@ -98,13 +98,17 @@ export class CatalogsService {
         name: dto.name.trim(),
         marginUsdPct: dto.marginUsdPct,
         marginCupPct: dto.marginCupPct,
+        taxId: dto.taxId?.trim() || null,
+        email: dto.email?.trim() || null,
+        phone: dto.phone?.trim() || null,
+        address: dto.address?.trim() || null,
       },
     });
   }
 
   async updateClient(id: string, dto: ClientDto) {
     await this.requireExists(this.prisma.client.findFirst({ where: { id, deletedAt: null } }), 'Cliente no encontrado');
-    return this.prisma.client.update({ where: { id }, data: { name: dto.name.trim(), marginUsdPct: dto.marginUsdPct, marginCupPct: dto.marginCupPct } });
+    return this.prisma.client.update({ where: { id }, data: { name: dto.name.trim(), marginUsdPct: dto.marginUsdPct, marginCupPct: dto.marginCupPct, taxId: dto.taxId?.trim() || null, email: dto.email?.trim() || null, phone: dto.phone?.trim() || null, address: dto.address?.trim() || null } });
   }
 
   createVehicle(dto: VehicleDto) {
@@ -320,6 +324,9 @@ export class CatalogsService {
         where: { inventoryItemId_warehouseId: { inventoryItemId: item.id, warehouseId: warehouse.id } },
       });
       const currentQuantity = Number(current?.stockOnHand ?? 0);
+      if (type === InventoryMovementType.OUT && dto.quantity > currentQuantity) {
+        throw new BadRequestException(`La salida no puede superar la existencia disponible (${currentQuantity})`);
+      }
       const quantity = type === InventoryMovementType.ADJUSTMENT
         ? dto.quantity
         : type === InventoryMovementType.OUT

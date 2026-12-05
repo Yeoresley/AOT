@@ -113,6 +113,10 @@ model Establishment {
   id         String      @id @default(cuid())
   name       String
   address    String
+  taxId      String?
+  phone      String?
+  email      String?
+  footerNote String?
   workOrders WorkOrder[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
@@ -138,6 +142,10 @@ model Warehouse {
 model Client {
   id           String      @id @default(cuid())
   name         String
+  taxId        String?
+  email        String?
+  phone        String?
+  address      String?
   marginUsdPct Decimal     @db.Decimal(8, 4)
   marginCupPct Decimal     @db.Decimal(8, 4)
   workOrders   WorkOrder[]
@@ -527,12 +535,37 @@ model PurchaseOrder {
   id           String   @id @default(cuid())
   poNumber     String   @unique
   supplierName String
+  supplierId   String?
   status       String
   orderDate    DateTime
   currency     Currency
   totalAmount  Decimal  @db.Decimal(14, 4)
+  supplier     Supplier? @relation(fields: [supplierId], references: [id])
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([supplierId])
+}
+
+model Supplier {
+  id             String   @id @default(cuid())
+  code           String?  @unique
+  name           String
+  supplierType   String   @default("BOTH")
+  identityCode   String?  @unique
+  contactName    String?
+  phone          String?
+  email          String?
+  address        String?
+  paymentTerms   String?
+  preferredCurrency Currency?
+  isActive       Boolean  @default(true)
+  deletedAt      DateTime?
+  purchaseOrders PurchaseOrder[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([supplierType, isActive])
 }
 
 model Invoice {
@@ -577,6 +610,9 @@ model ReceivablePayment {
   receivableItemId String
   currency         Currency
   amount           Decimal        @db.Decimal(14, 4)
+  appliedAmount    Decimal        @db.Decimal(14, 4)
+  overageAmount    Decimal        @db.Decimal(14, 4) @default(0)
+  overageType      String?
   paymentMethod    String
   reference        String?
   receivedBy       String

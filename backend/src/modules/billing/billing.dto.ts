@@ -23,6 +23,10 @@ export class RecordPaymentDto {
   paymentMethod!: string;
 
   @IsOptional()
+  @IsIn(['TIP', 'CUSTOMER_CREDIT'])
+  overageType?: 'TIP' | 'CUSTOMER_CREDIT';
+
+  @IsOptional()
   @IsString()
   reference?: string;
 }

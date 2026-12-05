@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Modal } from '../../shared/ui/Modal';
 import { http } from '../../shared/api/http';
 
-interface Client { id: string; name: string; marginUsdPct: number | string; marginCupPct: number | string }
+interface Client { id: string; name: string; taxId?: string | null; email?: string | null; phone?: string | null; address?: string | null; marginUsdPct: number | string; marginCupPct: number | string }
 interface Vehicle { id: string; plate: string; brand: string; model: string; year: number | null; vin?: string | null }
 interface Operator { id: string; fullName: string; salaryUsdPerHour: number | string; salaryCupPerHour: number | string }
 interface Tool { id: string; description: string; valueUsd: number | string; valueCup: number | string; annualDepreciationPct: number; hourlyCostUsd: number | string; hourlyCostCup: number | string; isAft: boolean }

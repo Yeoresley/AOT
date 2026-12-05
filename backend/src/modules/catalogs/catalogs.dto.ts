@@ -17,6 +17,22 @@ export class ClientDto {
   @Min(0)
   @Max(100)
   marginCupPct!: number;
+
+  @IsOptional()
+  @IsString()
+  taxId?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
 }
 
 export class VehicleDto {
@@ -207,6 +223,7 @@ export class InventoryMovementDto {
 
   @IsString()
   @IsNotEmpty()
+  @IsIn(['IN', 'OUT', 'ADJUSTMENT'])
   type!: 'IN' | 'OUT' | 'ADJUSTMENT';
 
   @Type(() => Number)

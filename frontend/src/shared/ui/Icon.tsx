@@ -4,7 +4,7 @@ export type IconName =
   | 'home' | 'clipboard' | 'boxes' | 'database' | 'shopping' | 'receipt' | 'wallet'
   | 'chart' | 'shield' | 'globe' | 'file' | 'download' | 'sun' | 'moon' | 'help'
   | 'chevron' | 'menu' | 'logout' | 'bell' | 'search' | 'plus' | 'settings'
-  | 'arrow-up' | 'arrow-down' | 'refresh' | 'check';
+  | 'arrow-up' | 'arrow-down' | 'refresh' | 'check' | 'wrench';
 
 const paths: Record<IconName, string> = {
   home: 'M3 10.5 12 3l9 7.5M5.5 9v10.5h13V9M9 19.5v-6h6v6',
@@ -33,6 +33,7 @@ const paths: Record<IconName, string> = {
   'arrow-down': 'M12 5v14m0 0 5-5m-5 5-5-5',
   refresh: 'M20 11a8 8 0 0 0-14.8-4L3 10m0 0V5m0 5h5M4 13a8 8 0 0 0 14.8 4L21 14m0 0v5m0-5h-5',
   check: 'm5 12 4 4L19 6',
+  wrench: 'm14.7 6.3 3-3a5.5 5.5 0 0 0-7.2 6.9L4.2 16.5a2 2 0 1 0 2.8 2.8l6.3-6.3a5.5 5.5 0 0 0 6.9-7.2l-3 3-2.5-.5-.5-2.5Z',
 };
 
 export function Icon({ name, size = 20, strokeWidth = 1.8, ...props }: SVGProps<SVGSVGElement> & { name: IconName; size?: number; strokeWidth?: number }) {

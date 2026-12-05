@@ -99,7 +99,7 @@ export class WorkOrdersService {
   }
 
   async getFormOptions() {
-    const [clients, vehicles, establishments, operations, operators, tools, stockItems] = await Promise.all([
+    const [clients, vehicles, establishments, operations, operators, tools, stockItems, suppliers] = await Promise.all([
       this.prisma.client.findMany({
         where: { deletedAt: null },
         select: { id: true, name: true },
@@ -130,15 +130,20 @@ export class WorkOrdersService {
         orderBy: { description: 'asc' },
       }),
       this.prisma.inventoryStock.findMany({
-        where: { inventoryItem: { deletedAt: null }, warehouse: { deletedAt: null } },
+        where: { stockOnHand: { gt: 0 }, inventoryItem: { deletedAt: null }, warehouse: { deletedAt: null } },
         include: {
           inventoryItem: { select: { id: true, sku: true, description: true, unitMeasure: true } },
           warehouse: { select: { id: true, code: true, name: true } },
         },
         orderBy: { inventoryItem: { description: 'asc' } },
       }),
+      this.prisma.supplier.findMany({
+        where: { deletedAt: null, isActive: true, supplierType: { in: ['SERVICIOS', 'BOTH'] } },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
     ]);
-    return { clients, vehicles, establishments, operations, operators, tools, stockItems };
+    return { clients, vehicles, establishments, operations, operators, tools, stockItems, suppliers };
   }
 
   async addOperation(workOrderId: string, dto: AddWorkOrderOperationDto) {
@@ -184,39 +189,18 @@ export class WorkOrdersService {
 
     const laborHours = workersDto.reduce((total, worker) => total + worker.hours, 0);
     for (const consumable of consumablesDto) {
-      if (
-        !consumable.inventoryStockId &&
-        (!consumable.item?.trim() ||
-          !consumable.unitMeasure?.trim() ||
-          consumable.costUsd === undefined ||
-          consumable.costCup === undefined)
-      ) {
-        throw new BadRequestException('Selecciona un insumo del almacén o completa descripción, unidad y ambos costos');
-      }
+      if (!consumable.inventoryStockId) throw new BadRequestException('Selecciona un insumo con existencia disponible');
+      if (consumable.quantity <= 0) throw new BadRequestException('La cantidad del insumo debe ser mayor que cero');
     }
 
     return this.prisma.$transaction(async (tx) => {
       const savedConsumables: Prisma.ConsumableEntryCreateWithoutOperationInput[] = [];
       for (const consumable of consumablesDto) {
-        if (!consumable.inventoryStockId) {
-          savedConsumables.push({
-            date: new Date(dto.operationDate),
-            voucherNumber: consumable.voucherNumber?.trim() || 'SIN-COMPROBANTE',
-            item: consumable.item!.trim(),
-            unitMeasure: consumable.unitMeasure!.trim(),
-            quantity: consumable.quantity,
-            costUsd: consumable.costUsd!,
-            costCup: consumable.costCup!,
-            workOrder: { connect: { id: workOrderId } },
-          });
-          continue;
-        }
-
         const stock = await tx.inventoryStock.findUnique({
           where: { id: consumable.inventoryStockId },
           include: { inventoryItem: true },
         });
-        if (!stock || stock.inventoryItem.deletedAt) throw new NotFoundException('Insumo de almacén no encontrado');
+        if (!stock || stock.inventoryItem.deletedAt || stock.warehouseId === null) throw new NotFoundException('Insumo de almacén no encontrado');
         const decrement = await tx.inventoryStock.updateMany({
           where: { id: stock.id, stockOnHand: { gte: consumable.quantity } },
           data: { stockOnHand: { decrement: consumable.quantity } },

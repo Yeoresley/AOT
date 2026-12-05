@@ -25,6 +25,7 @@ export function ReceivablesPage() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [methods, setMethods] = useState<Record<string, string>>({});
   const [references, setReferences] = useState<Record<string, string>>({});
+  const [overageTypes, setOverageTypes] = useState<Record<string, 'TIP' | 'CUSTOMER_CREDIT'>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
@@ -50,6 +51,7 @@ export function ReceivablesPage() {
         amount,
         paymentMethod: methods[item.id] || 'CASH',
         reference: references[item.id] || undefined,
+        overageType: overageTypes[item.id],
       });
       setAmounts((current) => ({ ...current, [item.id]: '' }));
       setReferences((current) => ({ ...current, [item.id]: '' }));
@@ -106,7 +108,7 @@ export function ReceivablesPage() {
                 </div>
                 <form onSubmit={(event) => void collect(event, item)} className="grid content-start gap-3 sm:grid-cols-2">
                   <label className="text-sm font-medium">Cobrar {item.invoice.currency}
-                    <input required type="number" min="0.0001" max={balance} step="0.0001" value={amounts[item.id] ?? ''} onChange={(event) => setAmounts((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder={balance.toFixed(2)} />
+                    <input required type="number" min="0.0001" step="0.0001" value={amounts[item.id] ?? ''} onChange={(event) => setAmounts((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder={balance.toFixed(2)} />
                   </label>
                   <label className="text-sm font-medium">Forma de pago
                     <select value={methods[item.id] ?? 'CASH'} onChange={(event) => setMethods((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal">
@@ -116,6 +118,10 @@ export function ReceivablesPage() {
                   <label className="text-sm font-medium sm:col-span-2">Referencia (opcional)
                     <input value={references[item.id] ?? ''} onChange={(event) => setReferences((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Recibo, transferencia..." />
                   </label>
+                  {Number(amounts[item.id] ?? 0) > balance && <label className="text-sm font-medium sm:col-span-2">Destino del excedente
+                    <select required value={overageTypes[item.id] ?? 'CUSTOMER_CREDIT'} onChange={(event) => setOverageTypes((current) => ({ ...current, [item.id]: event.target.value as 'TIP' | 'CUSTOMER_CREDIT' }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"><option value="CUSTOMER_CREDIT">Crédito a favor del cliente</option><option value="TIP">Otros ingresos / propina</option></select>
+                    <span className="mt-1 block text-xs text-slate-500">El saldo de la factura se aplica primero; solo la diferencia queda clasificada aquí.</span>
+                  </label>}
                   <button disabled={Boolean(savingId) || balance <= 0} className="rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-50 sm:col-span-2">{savingId === item.id ? 'Registrando...' : 'Registrar cobro'}</button>
                 </form>
               </article>;
