@@ -11,10 +11,10 @@ $dbConfig = Join-Path $root 'database\my.ini'
 $bootstrap = Join-Path $root 'database\bootstrap.sql'
 $runtime = Join-Path $root 'runtime'
 $logDir = Join-Path $runtime 'logs'
-$databaseName = 'aot_portable'
-$dbPort = 3307
-$apiPort = 3000
-$frontendPort = 5173
+$databaseName = if ($env:AOT_DATABASE_NAME) { $env:AOT_DATABASE_NAME } else { 'aot_portable' }
+$dbPort = if ($env:AOT_DB_PORT) { [int]$env:AOT_DB_PORT } else { 3307 }
+$apiPort = if ($env:AOT_API_PORT) { [int]$env:AOT_API_PORT } else { 3000 }
+$frontendPort = if ($env:AOT_FRONTEND_PORT) { [int]$env:AOT_FRONTEND_PORT } else { 5173 }
 
 New-Item -ItemType Directory -Force -Path $dbData, $runtime, $logDir | Out-Null
 if (-not (Test-Path (Join-Path $dbData 'mysql'))) {
@@ -64,5 +64,5 @@ if (-not (Test-Path $frontendPidFile)) {
   Set-Content -LiteralPath $frontendPidFile -Value $frontend.Id -Encoding ASCII
 }
 Start-Sleep -Seconds 2
-Start-Process "http://127.0.0.1:$frontendPort/login"
+if ($env:AOT_AUTO_OPEN -ne 'false') { Start-Process "http://127.0.0.1:$frontendPort/login" }
 Write-Host "Rapitrans OT está disponible en http://127.0.0.1:$frontendPort/login"
