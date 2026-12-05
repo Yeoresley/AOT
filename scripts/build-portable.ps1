@@ -64,7 +64,7 @@ Copy-Item -LiteralPath (Join-Path $repo 'backend\node_modules\.prisma') -Destina
 Copy-Item -LiteralPath (Join-Path $repo 'frontend\dist') -Destination (Join-Path $release 'frontend') -Recurse -Force
 $portableMariaBin = Join-Path $release 'mariadb\bin'
 New-Item -ItemType Directory -Force -Path $portableMariaBin, (Join-Path $release 'mariadb\share') | Out-Null
-foreach ($file in @('mariadbd.exe', 'mariadb.exe', 'mariadb-admin.exe', 'mariadb-install-db.exe', 'server.dll', 'libcurl.dll', 'zlib1.dll', 'concrt140.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'msvcp140_atomic_wait.dll', 'msvcp140_codecvt_ids.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+foreach ($file in @('mariadbd.exe', 'mysqld.exe', 'mariadb.exe', 'mariadb-admin.exe', 'mariadb-install-db.exe', 'server.dll', 'libcurl.dll', 'zlib1.dll', 'concrt140.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'msvcp140_atomic_wait.dll', 'msvcp140_codecvt_ids.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
   Copy-Item -LiteralPath (Join-Path $mariaBin $file) -Destination (Join-Path $portableMariaBin $file) -Force
 }
 Copy-Item -LiteralPath (Join-Path $mariaHome 'share') -Destination (Join-Path $release 'mariadb') -Recurse -Force
