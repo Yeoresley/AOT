@@ -1,4 +1,5 @@
-import { IsDateString, IsEmail, IsEnum, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsArray, IsDateString, IsEmail, IsEnum, IsIn, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Currency } from '@prisma/client';
 
 export class CreatePurchaseOrderDto {
@@ -65,4 +66,71 @@ export class SupplierDto {
   @IsOptional()
   @IsEnum(Currency)
   preferredCurrency?: Currency;
+}
+
+export class CreatePurchaseOrderLineDto {
+  @IsIn(['INVENTORY', 'SERVICE'])
+  lineType!: string;
+
+  @IsOptional()
+  @IsString()
+  inventoryItemId?: string;
+
+  @IsString()
+  description!: string;
+
+  @IsNumber()
+  @Min(0.001)
+  quantity!: number;
+
+  @IsOptional()
+  @IsString()
+  unitMeasure?: string;
+
+  @IsNumber()
+  @Min(0)
+  unitPrice!: number;
+
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency;
+
+  @IsOptional()
+  @IsString()
+  warehouseId?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class ReceivePurchaseOrderLineDto {
+  @IsString()
+  lineId!: string;
+
+  @IsNumber()
+  @Min(0.001)
+  quantity!: number;
+
+  @IsOptional()
+  @IsString()
+  warehouseId?: string;
+}
+
+export class ReceivePurchaseOrderDto {
+  @IsDateString()
+  receivedAt!: string;
+
+  @IsOptional()
+  @IsString()
+  reference?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ReceivePurchaseOrderLineDto)
+  lines!: ReceivePurchaseOrderLineDto[];
 }

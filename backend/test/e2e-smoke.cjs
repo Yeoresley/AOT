@@ -42,6 +42,22 @@ async function main() {
   expectStatus(inventoryItem, 201, 'crear insumo con equivalencias');
   const stockEntry = await request('/catalogs/inventory-movements', { method: 'POST', headers: auth, body: JSON.stringify({ inventoryItemId: inventoryItem.body.id, warehouseId: sourceWarehouse.body.id, type: 'IN', quantity: 10, unitCostUsd: 10, unitCostCup: 250, reference: `E2E-IN-${suffix}` }) });
   expectStatus(stockEntry, 201, 'registrar entrada');
+  const supplier = await request('/purchasing/suppliers', { method: 'POST', headers: auth, body: JSON.stringify({ name: `Proveedor E2E ${suffix}`, code: `E2E-P-${suffix}`, supplierType: 'INSUMOS' }) });
+  expectStatus(supplier, 201, 'crear proveedor de compras');
+  const purchaseOrder = await request('/purchasing/purchase-orders', { method: 'POST', headers: auth, body: JSON.stringify({ supplierId: supplier.body.id, supplierName: supplier.body.name, orderDate: '2026-12-04', currency: 'USD', totalAmount: 24 }) });
+  expectStatus(purchaseOrder, 201, 'crear OC');
+  const purchaseLine = await request(`/purchasing/purchase-orders/${purchaseOrder.body.id}/lines`, { method: 'POST', headers: auth, body: JSON.stringify({ lineType: 'INVENTORY', inventoryItemId: inventoryItem.body.id, description: 'Insumo E2E', quantity: 2, unitMeasure: 'unidad', unitPrice: 12, currency: 'USD', warehouseId: targetWarehouse.body.id }) });
+  expectStatus(purchaseLine, 201, 'agregar línea OC');
+  for (const status of ['PENDING_APPROVAL', 'APPROVED', 'ISSUED']) {
+    const changed = await request(`/purchasing/purchase-orders/${purchaseOrder.body.id}/status`, { method: 'PATCH', headers: auth, body: JSON.stringify({ status }) });
+    expectStatus(changed, 200, `pasar OC a ${status}`);
+  }
+  const receipt = await request(`/purchasing/purchase-orders/${purchaseOrder.body.id}/receive`, { method: 'POST', headers: auth, body: JSON.stringify({ receivedAt: '2026-12-04T12:00:00.000Z', reference: `E2E-REC-${suffix}`, lines: [{ lineId: purchaseLine.body.id, quantity: 2, warehouseId: targetWarehouse.body.id }] }) });
+  expectStatus(receipt, 201, 'recibir OC');
+  assert.equal(receipt.body.status, 'RECEIVED');
+  const workOrderOptions = await request('/work-orders/options', { headers: auth });
+  expectStatus(workOrderOptions, 200, 'opciones de OT');
+  assert.ok(workOrderOptions.body.stockItems.some((stock) => stock.inventoryItem.id === inventoryItem.body.id && Number(stock.stockOnHand) > 0), 'las OT no reciben el inventario disponible');
   const transfer = await request('/inventory/transfers', { method: 'POST', headers: auth, body: JSON.stringify({ inventoryItemId: inventoryItem.body.id, fromWarehouseId: sourceWarehouse.body.id, toWarehouseId: targetWarehouse.body.id, quantity: 3, reference: `E2E-TR-${suffix}` }) });
   expectStatus(transfer, 201, 'registrar transferencia');
   assert.ok(transfer.body.transfer.transferNumber, 'transferencia sin documento');

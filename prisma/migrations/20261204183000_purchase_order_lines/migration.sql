@@ -1,0 +1,23 @@
+CREATE TABLE `PurchaseOrderLine` (
+  `id` VARCHAR(191) NOT NULL,
+  `purchaseOrderId` VARCHAR(191) NOT NULL,
+  `inventoryItemId` VARCHAR(191) NULL,
+  `description` VARCHAR(191) NOT NULL,
+  `lineType` VARCHAR(191) NOT NULL DEFAULT 'INVENTORY',
+  `quantity` DECIMAL(14,3) NOT NULL,
+  `receivedQuantity` DECIMAL(14,3) NOT NULL DEFAULT 0,
+  `unitMeasure` VARCHAR(191) NOT NULL DEFAULT 'unidad',
+  `unitPrice` DECIMAL(14,4) NOT NULL,
+  `currency` ENUM('USD', 'CUP') NOT NULL,
+  `warehouseId` VARCHAR(191) NULL,
+  `notes` VARCHAR(191) NULL,
+  `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updatedAt` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `PurchaseOrderLine_purchaseOrderId_idx` (`purchaseOrderId`),
+  INDEX `PurchaseOrderLine_inventoryItemId_idx` (`inventoryItemId`),
+  INDEX `PurchaseOrderLine_warehouseId_idx` (`warehouseId`),
+  CONSTRAINT `PurchaseOrderLine_purchaseOrderId_fkey` FOREIGN KEY (`purchaseOrderId`) REFERENCES `PurchaseOrder` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `PurchaseOrderLine_inventoryItemId_fkey` FOREIGN KEY (`inventoryItemId`) REFERENCES `InventoryItem` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `PurchaseOrderLine_warehouseId_fkey` FOREIGN KEY (`warehouseId`) REFERENCES `Warehouse` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

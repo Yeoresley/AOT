@@ -11,6 +11,7 @@ import {
   OperatorDto,
   VehicleDto,
   WarehouseDto,
+  EstablishmentDto,
 } from './catalogs.dto';
 
 const WORK_HOURS_PER_YEAR = 12 * 192;
@@ -20,8 +21,9 @@ export class CatalogsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list() {
-    const [clients, vehicles, operators, machineTools, operations, inventoryItems, warehouses, exchangeRates] = await Promise.all([
+    const [clients, establishments, vehicles, operators, machineTools, operations, inventoryItems, warehouses, exchangeRates] = await Promise.all([
       this.prisma.client.findMany({ where: { deletedAt: null }, orderBy: { name: 'asc' } }),
+      this.prisma.establishment.findMany({ where: { deletedAt: null }, orderBy: { name: 'asc' } }),
       this.prisma.vehicle.findMany({ orderBy: { plate: 'asc' } }),
       this.prisma.operator.findMany({ where: { deletedAt: null }, orderBy: { fullName: 'asc' } }),
       this.prisma.machineTool.findMany({ where: { deletedAt: null }, orderBy: { description: 'asc' } }),
@@ -49,6 +51,7 @@ export class CatalogsService {
     ]);
     return {
       clients,
+      establishments,
       vehicles,
       operators,
       machineTools: machineTools.map((tool) => ({
@@ -109,6 +112,11 @@ export class CatalogsService {
   async updateClient(id: string, dto: ClientDto) {
     await this.requireExists(this.prisma.client.findFirst({ where: { id, deletedAt: null } }), 'Cliente no encontrado');
     return this.prisma.client.update({ where: { id }, data: { name: dto.name.trim(), marginUsdPct: dto.marginUsdPct, marginCupPct: dto.marginCupPct, taxId: dto.taxId?.trim() || null, email: dto.email?.trim() || null, phone: dto.phone?.trim() || null, address: dto.address?.trim() || null } });
+  }
+
+  async updateEstablishment(id: string, dto: EstablishmentDto) {
+    await this.requireExists(this.prisma.establishment.findFirst({ where: { id, deletedAt: null } }), 'Entidad emisora no encontrada');
+    return this.prisma.establishment.update({ where: { id }, data: { name: dto.name.trim(), address: dto.address.trim(), taxId: dto.taxId?.trim() || null, phone: dto.phone?.trim() || null, email: dto.email?.trim() || null, footerNote: dto.footerNote?.trim() || null } });
   }
 
   createVehicle(dto: VehicleDto) {

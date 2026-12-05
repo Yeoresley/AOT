@@ -35,6 +35,32 @@ export class ClientDto {
   address?: string;
 }
 
+export class EstablishmentDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  address!: string;
+
+  @IsOptional()
+  @IsString()
+  taxId?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  footerNote?: string;
+}
+
 export class VehicleDto {
   @IsString()
   @IsNotEmpty()

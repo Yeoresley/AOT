@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@n
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   ClientDto,
+  EstablishmentDto,
   ExchangeRateDto,
   InventoryItemDto,
   InventoryMovementDto,
@@ -41,6 +42,11 @@ export class CatalogsController {
   @Patch('clients/:id')
   updateClient(@Param('id') id: string, @Body() dto: ClientDto) {
     return this.catalogs.updateClient(id, dto);
+  }
+
+  @Patch('establishments/:id')
+  updateEstablishment(@Param('id') id: string, @Body() dto: EstablishmentDto) {
+    return this.catalogs.updateEstablishment(id, dto);
   }
 
   @Post('vehicles')
